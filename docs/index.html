@@ -75,7 +75,7 @@
 <main>
 
 <header>
-  <span class="status">設計案 v0.3・意見募集中</span>
+  <span class="status">設計案 v0.4・意見募集中</span>
   <h1>リレーディスカバリー<br>運営者の了解と負荷にもとづく、リレーの選び方と組（クラスタ）</h1>
   <p class="lead">アプリが「どのリレーを、どれくらい使ってよいか」を、リレー運営者の意思と今の負荷から決められるようにするための提案です。Nostr のリレーを運営している方に読んでいただき、意見をもらうために書いています。</p>
 </header>
@@ -140,36 +140,36 @@
 <h2 id="usecases"><span class="n">2</span>ユースケース</h2>
 <p>具体的には、次のような場面を想定しています。それぞれ、左が今の状態、右がこの仕組みを使ったときです。</p>
 <div class="uc"><h3><span class="ucn">1</span>WebRTC の通話・ゲーム・共同編集のアプリ</h3>
-<p class="uses">使う部分：seed（<code>use=signaling</code>、部屋ごとの割り当て）</p>
+<p class="uses">使う部分：自己申告の <code>U</code>（signaling）、部屋ごとの選び方</p>
 <div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="全部の部屋が決め打ちの2つのリレーに集中する図"><defs><marker id="u1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs><g font-family="inherit"><rect x="16" y="30" width="80" height="34" rx="17" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="56.0" y="52.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">部屋 A</text><rect x="16" y="97" width="80" height="34" rx="17" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="56.0" y="119.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">部屋 B</text><rect x="16" y="164" width="80" height="34" rx="17" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="56.0" y="186.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">部屋 C</text><rect x="236" y="60" width="108" height="40" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="290.0" y="85.0" text-anchor="middle" font-size="11.5" fill="#1c2430" font-weight="700">決め打ちのリレー</text><rect x="236" y="135" width="108" height="40" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="290.0" y="160.0" text-anchor="middle" font-size="11.5" fill="#1c2430" font-weight="700">決め打ちのリレー</text><path d="M96,47 C160,47 170,80 234,80" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u1)"/><path d="M96,47 C160,47 170,155 234,155" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u1)"/><path d="M96,114 C160,114 170,80 234,80" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u1)"/><path d="M96,114 C160,114 170,155 234,155" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u1)"/><path d="M96,181 C160,181 170,80 234,80" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u1)"/><path d="M96,181 C160,181 170,155 234,155" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u1)"/><text x="180" y="222" text-anchor="middle" font-size="12" fill="#c62828">全部の部屋が同じリレーに集中</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="部屋ごとに別のリレーの組が割り当てられる図"><defs><marker id="u2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker><marker id="u3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="u4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a3fc4"/></marker></defs><g font-family="inherit"><rect x="250" y="14" width="94" height="26" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="297.0" y="32.0" text-anchor="middle" font-size="12" fill="#1c2430">リレー 1</text><rect x="250" y="48" width="94" height="26" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="297.0" y="66.0" text-anchor="middle" font-size="12" fill="#1c2430">リレー 2</text><rect x="250" y="82" width="94" height="26" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="297.0" y="100.0" text-anchor="middle" font-size="12" fill="#1c2430">リレー 3</text><rect x="250" y="116" width="94" height="26" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="297.0" y="134.0" text-anchor="middle" font-size="12" fill="#1c2430">リレー 4</text><rect x="250" y="150" width="94" height="26" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="297.0" y="168.0" text-anchor="middle" font-size="12" fill="#1c2430">リレー 5</text><rect x="250" y="184" width="94" height="26" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="297.0" y="202.0" text-anchor="middle" font-size="12" fill="#1c2430">リレー 6</text><rect x="16" y="30" width="80" height="34" rx="17" fill="#e8f0fe" stroke="#1f6feb" stroke-width="1.5"/><text x="56.0" y="52.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">部屋 A</text><path d="M96,47 L248,27" stroke="#1f6feb" stroke-width="1.6" fill="none" marker-end="url(#u2)"/><path d="M96,47 L248,61" stroke="#1f6feb" stroke-width="1.6" fill="none" marker-end="url(#u2)"/><path d="M96,47 L248,95" stroke="#1f6feb" stroke-width="1.6" fill="none" marker-end="url(#u2)"/><rect x="16" y="97" width="80" height="34" rx="17" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.5"/><text x="56.0" y="119.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">部屋 B</text><path d="M96,114 L248,129" stroke="#1a7f37" stroke-width="1.6" fill="none" marker-end="url(#u3)"/><path d="M96,114 L248,163" stroke="#1a7f37" stroke-width="1.6" fill="none" marker-end="url(#u3)"/><path d="M96,114 L248,197" stroke="#1a7f37" stroke-width="1.6" fill="none" marker-end="url(#u3)"/><rect x="16" y="164" width="80" height="34" rx="17" fill="#f3ebfb" stroke="#7a3fc4" stroke-width="1.5"/><text x="56.0" y="186.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">部屋 C</text><path d="M96,181 L248,61" stroke="#7a3fc4" stroke-width="1.6" fill="none" marker-end="url(#u4)"/><path d="M96,181 L248,129" stroke="#7a3fc4" stroke-width="1.6" fill="none" marker-end="url(#u4)"/><path d="M96,181 L248,197" stroke="#7a3fc4" stroke-width="1.6" fill="none" marker-end="url(#u4)"/><text x="180" y="224" text-anchor="middle" font-size="12" fill="#1a7f37">部屋ごとに別の3つ。1つあたりの負担が減る</text></g></svg></div></div>
-<ul><li>部屋を作るときに、seed に「signaling に使えるリレーを、この部屋に3つ」と聞きます。</li><li>同じ部屋の人は同じ3つに集まり、部屋が違えば別のリレーに散らばります。</li><li>signaling を断っているリレーや、混んでいるリレーは返ってきません。</li></ul></div>
+<ul><li>部屋を作るときに、自己申告から「signaling に使えて、今空いているリレー」を集め、部屋 ID をもとに3つ選びます（自分で計算しても、seed に聞いてもかまいません）。</li><li>同じ部屋の人は同じ3つに集まり、部屋が違えば別のリレーに散らばります。</li><li>signaling を断っているリレーや、混んでいるリレーは返ってきません。</li></ul></div>
 <div class="uc"><h3><span class="ucn">2</span>用途を選びたいリレー運営者</h3>
-<p class="uses">使う部分：自己申告（<code>use</code>・<code>load</code>）</p>
+<p class="uses">使う部分：自己申告（<code>U</code>・<code>load</code>）</p>
 <div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="どの用途もリレーに入ってくる図"><defs><marker id="u5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs><g font-family="inherit"><rect x="220" y="80" width="124" height="64" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="282.0" y="117.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">あなたのリレー</text><rect x="10" y="15" width="100" height="30" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="60.0" y="35.0" text-anchor="middle" font-size="12" fill="#1c2430">普通の投稿</text><path d="M110,30 C165,30 170,112 218,112" stroke="#1c2430" stroke-width="1.6" fill="none" marker-end="url(#u5)"/><rect x="10" y="65" width="100" height="30" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="60.0" y="85.0" text-anchor="middle" font-size="12" fill="#1c2430">DM</text><path d="M110,80 C165,80 170,112 218,112" stroke="#1c2430" stroke-width="1.6" fill="none" marker-end="url(#u5)"/><rect x="10" y="115" width="100" height="30" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="60.0" y="135.0" text-anchor="middle" font-size="12" fill="#1c2430">signaling</text><path d="M110,130 C165,130 170,112 218,112" stroke="#1c2430" stroke-width="1.6" fill="none" marker-end="url(#u5)"/><rect x="10" y="165" width="100" height="30" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="60.0" y="185.0" text-anchor="middle" font-size="12" fill="#1c2430">大量の同期</text><path d="M110,180 C165,180 170,112 218,112" stroke="#c62828" stroke-width="4" fill="none" marker-end="url(#u6)"/><text x="282" y="170" text-anchor="middle" font-size="12" fill="#c62828">どの用途も入ってくる</text><text x="282" y="188" text-anchor="middle" font-size="12" fill="#c62828">断るには BAN するしかない</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="断った用途はほかのリレーに割り当てられる図"><defs><marker id="u7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker><marker id="u9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker><marker id="u10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa6b3"/></marker></defs><g font-family="inherit"><rect x="10" y="14" width="96" height="40" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="58.0" y="31.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">アプリ</text><text x="58.0" y="47.0" text-anchor="middle" font-size="11" fill="#5b6878">bulk に使いたい</text><rect x="140" y="14" width="80" height="40" rx="8" fill="#f0f6ff" stroke="#1f6feb" stroke-width="2"/><text x="180.0" y="39.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">seed</text><rect x="252" y="14" width="100" height="40" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.5"/><text x="302.0" y="31.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">bulk を受ける</text><text x="302.0" y="47.0" text-anchor="middle" font-size="11" fill="#5b6878">ほかのリレー</text><path d="M106,34 L138,34" stroke="#1c2430" stroke-width="1.8" fill="none" marker-end="url(#u7)"/><path d="M220,34 L250,34" stroke="#1a7f37" stroke-width="1.8" fill="none" marker-end="url(#u8)"/><rect x="130" y="108" width="220" height="110" rx="8" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="240.0" y="168.0" text-anchor="middle" font-size="13" fill="#1c2430"></text><text x="240" y="130" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">あなたのリレーの自己申告</text><text x="150" y="154" text-anchor="start" font-size="12" fill="#1c2430">social ✓   dm ✓   signaling ✓</text><text x="150" y="176" text-anchor="start" font-size="12" fill="#c62828" font-weight="700">bulk ✗</text><text x="150" y="198" text-anchor="start" font-size="12" fill="#c62828">load 85% → 割り当てを止める</text><path d="M180,106 L180,58" stroke="#1f6feb" stroke-width="1.6" fill="none" marker-end="url(#u9)" stroke-dasharray="5 4"/><text x="120" y="86" text-anchor="middle" font-size="11.5" fill="#1f6feb">申告を読む</text><path d="M60,56 C60,140 90,160 128,160" stroke="#9aa6b3" stroke-width="1.4" fill="none" marker-end="url(#u10)" stroke-dasharray="3 4"/><text x="40" y="180" text-anchor="middle" font-size="11.5" fill="#5b6878">bulk は</text><text x="40" y="195" text-anchor="middle" font-size="11.5" fill="#5b6878">来ない</text></g></svg></div></div>
-<ul><li>「普通の投稿と DM は受けるが、大量の同期（bulk）は断る」と申告できます。</li><li>seed に従うアプリは、断った用途をあなたのリレーに割り当てません。</li><li>混んできたら（例：load 80% 超）、BAN しなくても、新しい割り当てが自動で止まります。</li></ul></div>
+<ul><li>「普通の投稿と DM は受けるが、大量の同期（bulk）は断る」と申告できます。</li><li>自己申告を見るアプリは、断った用途にあなたのリレーを使いません。</li><li>混んできたら（例：load 80% 超）、BAN しなくても、新しい割り当てが自動で止まります。</li></ul></div>
 <div class="uc"><h3><span class="ucn">3</span>つなぐリレーを3つに絞りたいスマホのクライアント</h3>
 <p class="uses">使う部分：クラスタ</p>
 <div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="スマホがたくさんのリレーにつなぐ図"><defs></defs><g font-family="inherit"><rect x="14" y="88" width="74" height="54" rx="12" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="51.0" y="120.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">スマホ</text><path d="M88,115 L236,20" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L296,36" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L222,58" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L302,80" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L236,102" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L302,124" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L222,146" stroke="#c62828" stroke-width="1.2" fill="none"/><path d="M88,115 L286,164" stroke="#c62828" stroke-width="1.2" fill="none"/><circle cx="250" cy="20" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="310" cy="36" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="236" cy="58" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="316" cy="80" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="250" cy="102" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="316" cy="124" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="236" cy="146" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><circle cx="300" cy="164" r="13" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><text x="180" y="204" text-anchor="middle" font-size="11.5" fill="#c62828">相手のリレーを全部たどると</text><text x="180" y="220" text-anchor="middle" font-size="11.5" fill="#c62828">つなぐ先が増える（電池・通信量）</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="スマホが組の中の3つだけにつなぐ図"><defs><marker id="u11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker></defs><g font-family="inherit"><rect x="10" y="88" width="74" height="54" rx="12" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="47.0" y="120.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">スマホ</text><rect x="130" y="12" width="222" height="190" rx="14" fill="#f0f6ff" stroke="#1f6feb" stroke-width="1.8" stroke-dasharray="6 4"/><text x="241.0" y="112.0" text-anchor="middle" font-size="13" fill="#1c2430"></text><text x="144" y="32" text-anchor="start" font-size="12" fill="#1f6feb" font-weight="700">組 jp-social</text><path d="M180,70 L180,160" stroke="#1f6feb" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><path d="M180,70 L260,115" stroke="#1f6feb" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><path d="M180,160 L260,115" stroke="#1f6feb" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><path d="M260,115 L320,62" stroke="#1f6feb" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><path d="M260,115 L320,168" stroke="#1f6feb" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><path d="M320,62 L320,168" stroke="#1f6feb" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/><circle cx="180" cy="70" r="18" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="180" y="74" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">A</text><circle cx="180" cy="160" r="18" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="180" y="164" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">B</text><circle cx="260" cy="115" r="18" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="260" y="119" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">C</text><circle cx="320" cy="62" r="18" fill="#fff" stroke="#9aa6b3" stroke-width="1.2"/><text x="320" y="66" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">D</text><circle cx="320" cy="168" r="18" fill="#fff" stroke="#9aa6b3" stroke-width="1.2"/><text x="320" y="172" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">E</text><path d="M84,115 L160,70" stroke="#1c2430" stroke-width="2" fill="none" marker-end="url(#u11)"/><path d="M84,115 L160,160" stroke="#1c2430" stroke-width="2" fill="none" marker-end="url(#u11)"/><path d="M84,115 L240,115" stroke="#1c2430" stroke-width="2" fill="none" marker-end="url(#u11)"/><text x="180" y="222" text-anchor="middle" font-size="12" fill="#1a7f37">3つだけ。組の中は裏で行き渡る</text></g></svg></div></div>
 <ul><li>日本向けの組（例：jp-social）から3つにつなぎます。</li><li>組のタグを付けた投稿は、組の全リレーに行き渡るので、3つから読むだけで組全体の投稿が読めます。</li><li>1つが落ちても、残りの2つで足ります。</li></ul></div>
 <div class="uc"><h3><span class="ucn">4</span>地域や言語でまとまりたいリレー</h3>
-<p class="uses">使う部分：自己申告（<code>region</code>）、クラスタ</p>
-<div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="海外の利用者が国内向けリレーにつながらない図"><defs><marker id="u12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker></defs><g font-family="inherit"><rect x="226" y="80" width="120" height="60" rx="8" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="286.0" y="107.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">国内向けリレー</text><text x="286.0" y="123.0" text-anchor="middle" font-size="11" fill="#5b6878">日本からだけ受ける</text><rect x="10" y="30" width="110" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="65.0" y="55.0" text-anchor="middle" font-size="12" fill="#1c2430">国内の利用者</text><rect x="10" y="150" width="110" height="40" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><text x="65.0" y="175.0" text-anchor="middle" font-size="12" fill="#1c2430">海外の利用者</text><path d="M120,50 C170,50 180,100 224,104" stroke="#1c2430" stroke-width="1.8" fill="none" marker-end="url(#u12)"/><path d="M120,170 C170,170 180,120 210,118" stroke="#c62828" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/><text x="218" y="124" text-anchor="middle" font-size="18" fill="#c62828">✗</text><text x="175" y="206" text-anchor="middle" font-size="11.5" fill="#c62828">一覧に載っていると、海外の人も</text><text x="175" y="222" text-anchor="middle" font-size="11.5" fill="#c62828">使おうとして、つながらない</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="seedが地域に合うリレーだけを返す図"><defs><marker id="u13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><g font-family="inherit"><rect x="10" y="22" width="104" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="62.0" y="47.0" text-anchor="middle" font-size="12" fill="#1c2430">国内のアプリ</text><rect x="10" y="160" width="104" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="62.0" y="185.0" text-anchor="middle" font-size="12" fill="#1c2430">海外のアプリ</text><rect x="140" y="90" width="74" height="44" rx="8" fill="#f0f6ff" stroke="#1f6feb" stroke-width="2"/><text x="177.0" y="117.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">seed</text><rect x="248" y="22" width="104" height="44" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.5"/><text x="300.0" y="41.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">国内向けリレー</text><text x="300.0" y="57.0" text-anchor="middle" font-size="11" fill="#5b6878">region JP</text><rect x="248" y="158" width="104" height="44" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="300.0" y="177.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">ほかのリレー</text><text x="300.0" y="193.0" text-anchor="middle" font-size="11" fill="#5b6878">全世界</text><path d="M114,42 C130,42 150,60 160,88" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u13)"/><text x="62" y="82" text-anchor="middle" font-size="10.5" fill="#5b6878">region=JP</text><path d="M114,180 C130,180 150,160 160,136" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u13)"/><path d="M214,104 C230,90 236,60 246,48" stroke="#1a7f37" stroke-width="1.8" fill="none" marker-end="url(#u14)"/><path d="M214,120 C230,140 236,170 246,176" stroke="#1a7f37" stroke-width="1.8" fill="none" marker-end="url(#u14)"/><text x="180" y="222" text-anchor="middle" font-size="12" fill="#1a7f37">それぞれ、つながるリレーだけが返る</text></g></svg></div></div>
-<ul><li>日本国内からの接続だけを受けるリレーも、<code>region</code> で申告すれば、国内向けのアプリにだけ返されます。</li><li>海外から使おうとして、つながらずに困る人が出ません。</li><li>国内向けのリレーどうしで組めば、組のタグが付いた投稿だけを行き来させられます。ほかのリレーの投稿を丸ごと取り込む必要はありません。</li></ul></div>
+<p class="uses">使う部分：自己申告（<code>accept-country</code>）、クラスタ</p>
+<div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="海外の利用者が国内向けリレーにつながらない図"><defs><marker id="u12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker></defs><g font-family="inherit"><rect x="226" y="80" width="120" height="60" rx="8" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="286.0" y="107.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">国内向けリレー</text><text x="286.0" y="123.0" text-anchor="middle" font-size="11" fill="#5b6878">日本からだけ受ける</text><rect x="10" y="30" width="110" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="65.0" y="55.0" text-anchor="middle" font-size="12" fill="#1c2430">国内の利用者</text><rect x="10" y="150" width="110" height="40" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="1.5"/><text x="65.0" y="175.0" text-anchor="middle" font-size="12" fill="#1c2430">海外の利用者</text><path d="M120,50 C170,50 180,100 224,104" stroke="#1c2430" stroke-width="1.8" fill="none" marker-end="url(#u12)"/><path d="M120,170 C170,170 180,120 210,118" stroke="#c62828" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/><text x="218" y="124" text-anchor="middle" font-size="18" fill="#c62828">✗</text><text x="175" y="206" text-anchor="middle" font-size="11.5" fill="#c62828">一覧に載っていると、海外の人も</text><text x="175" y="222" text-anchor="middle" font-size="11.5" fill="#c62828">使おうとして、つながらない</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="seedが地域に合うリレーだけを返す図"><defs><marker id="u13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><g font-family="inherit"><rect x="10" y="22" width="104" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="62.0" y="47.0" text-anchor="middle" font-size="12" fill="#1c2430">国内のアプリ</text><rect x="10" y="160" width="104" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="62.0" y="185.0" text-anchor="middle" font-size="12" fill="#1c2430">海外のアプリ</text><rect x="140" y="90" width="74" height="44" rx="8" fill="#f0f6ff" stroke="#1f6feb" stroke-width="2"/><text x="177.0" y="117.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">seed</text><rect x="248" y="22" width="104" height="44" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.5"/><text x="300.0" y="41.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">国内向けリレー</text><text x="300.0" y="57.0" text-anchor="middle" font-size="11" fill="#5b6878">accept-country JP</text><rect x="248" y="158" width="104" height="44" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="300.0" y="177.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">ほかのリレー</text><text x="300.0" y="193.0" text-anchor="middle" font-size="11" fill="#5b6878">全世界</text><path d="M114,42 C130,42 150,60 160,88" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u13)"/><text x="62" y="82" text-anchor="middle" font-size="10.5" fill="#5b6878">国＝JP</text><path d="M114,180 C130,180 150,160 160,136" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u13)"/><path d="M214,104 C230,90 236,60 246,48" stroke="#1a7f37" stroke-width="1.8" fill="none" marker-end="url(#u14)"/><path d="M214,120 C230,140 236,170 246,176" stroke="#1a7f37" stroke-width="1.8" fill="none" marker-end="url(#u14)"/><text x="180" y="222" text-anchor="middle" font-size="12" fill="#1a7f37">それぞれ、つながるリレーだけが返る</text></g></svg></div></div>
+<ul><li>日本国内からの接続だけを受けるリレーも、<code>accept-country</code> で申告すれば、国内向けのアプリにだけ返されます。</li><li>海外から使おうとして、つながらずに困る人が出ません。</li><li>国内向けのリレーどうしで組めば、組のタグが付いた投稿だけを行き来させられます。ほかのリレーの投稿を丸ごと取り込む必要はありません。</li></ul></div>
 <div class="uc"><h3><span class="ucn">5</span>新しく始めた、小さなリレー</h3>
 <p class="uses">使う部分：自己申告、seed、クラスタ</p>
 <div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="アプリが有名なリレーだけを使い、新しいリレーは使われない図"><defs><marker id="u15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs><g font-family="inherit"><rect x="10" y="30" width="90" height="36" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="55.0" y="53.0" text-anchor="middle" font-size="13" fill="#1c2430">アプリ</text><rect x="10" y="100" width="90" height="36" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="55.0" y="123.0" text-anchor="middle" font-size="13" fill="#1c2430">アプリ</text><rect x="220" y="20" width="124" height="40" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="282.0" y="45.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">有名なリレー</text><rect x="220" y="80" width="124" height="40" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="282.0" y="105.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">有名なリレー</text><path d="M100,48 C160,48 160,40 218,40" stroke="#c62828" stroke-width="2.2" fill="none" marker-end="url(#u15)"/><path d="M100,48 C160,48 160,100 218,100" stroke="#c62828" stroke-width="2.2" fill="none" marker-end="url(#u15)"/><path d="M100,118 C160,118 160,40 218,40" stroke="#c62828" stroke-width="2.2" fill="none" marker-end="url(#u15)"/><path d="M100,118 C160,118 160,100 218,100" stroke="#c62828" stroke-width="2.2" fill="none" marker-end="url(#u15)"/><rect x="220" y="160" width="124" height="44" rx="8" fill="#eceff3" stroke="#9aa6b3" stroke-width="1.5" stroke-dasharray="5 4"/><text x="282.0" y="179.0" text-anchor="middle" font-size="12" fill="#5b6878" font-weight="700">新しいリレー</text><text x="282.0" y="195.0" text-anchor="middle" font-size="11" fill="#5b6878">誰も来ない</text><text x="110" y="190" text-anchor="middle" font-size="11.5" fill="#5b6878">決め打ちの一覧に</text><text x="110" y="206" text-anchor="middle" font-size="11.5" fill="#5b6878">載っていない</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="新しいリレーが自己申告を出してアプリに見つけてもらう図"><defs><marker id="u16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker><marker id="u17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><g font-family="inherit"><rect x="236" y="160" width="116" height="44" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="2"/><text x="294.0" y="179.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">新しいリレー</text><text x="294.0" y="195.0" text-anchor="middle" font-size="11" fill="#5b6878">自己申告を出す</text><rect x="136" y="80" width="74" height="40" rx="8" fill="#f0f6ff" stroke="#1f6feb" stroke-width="2"/><text x="173.0" y="105.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">seed</text><rect x="10" y="80" width="90" height="40" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="55.0" y="105.0" text-anchor="middle" font-size="13" fill="#1c2430">アプリ</text><path d="M250,158 C240,130 230,110 212,104" stroke="#1f6feb" stroke-width="1.5" fill="none" marker-end="url(#u16)" stroke-dasharray="5 4"/><text x="214" y="148" text-anchor="end" font-size="11" fill="#1f6feb">30166</text><path d="M134,100 L102,100" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u17)"/><path d="M56,122 C60,190 140,200 234,186" stroke="#1a7f37" stroke-width="2" fill="none" marker-end="url(#u18)"/><text x="110" y="212" text-anchor="middle" font-size="11.5" fill="#1a7f37">見つけてもらえる</text><circle cx="280" cy="30" r="16" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="280" y="34" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">A</text><circle cx="336" cy="30" r="16" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="336" y="34" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">B</text><path d="M282,46 L292,158" stroke="#1f6feb" stroke-width="1.6" fill="none"/><path d="M334,46 L318,158" stroke="#1f6feb" stroke-width="1.6" fill="none"/><text x="230" y="30" text-anchor="end" font-size="11" fill="#1f6feb">組の2つと</text><text x="230" y="44" text-anchor="end" font-size="11" fill="#1f6feb">相互に組む</text></g></svg></div></div>
-<ul><li>決め打ちの一覧に載っていないリレーは、今は使われる機会がほとんどありません。</li><li>自己申告を出せば、seed を通してアプリに見つけてもらえます。</li><li>今の組の2つと相互に組めば、組の投稿も最初から読めます。</li></ul></div>
+<ul><li>決め打ちの一覧に載っていないリレーは、今は使われる機会がほとんどありません。</li><li>自己申告を出せば、アプリや seed に見つけてもらえます。</li><li>今の組の2つと相互に組めば、組の投稿も最初から読めます。</li></ul></div>
 <div class="uc"><h3><span class="ucn">6</span>はじめての利用者に、リレーをすすめるクライアント</h3>
-<p class="uses">使う部分：seed（<code>use=social</code>、<code>region</code>）</p>
+<p class="uses">使う部分：自己申告の <code>U</code>（social）・<code>accept-country</code></p>
 <div class="ba"><div class="panel before"><div class="tag">今</div><svg viewBox="0 0 360 230" role="img" aria-label="全員が固定の一覧のリレーから始めて混雑する図"><defs><marker id="u19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs><g font-family="inherit"><rect x="10" y="90" width="90" height="48" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="55.0" y="111.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">はじめての</text><text x="55.0" y="127.0" text-anchor="middle" font-size="11" fill="#5b6878">利用者</text><rect x="130" y="80" width="96" height="68" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="178.0" y="119.0" text-anchor="middle" font-size="13" fill="#1c2430"></text><text x="178" y="100" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">クライアント</text><text x="178" y="120" text-anchor="middle" font-size="11" fill="#c62828">固定の一覧</text><text x="178" y="136" text-anchor="middle" font-size="11" fill="#c62828">relay1・2・3</text><path d="M100,114 L128,114" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u19)"/><rect x="260" y="22" width="90" height="36" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="1.8"/><text x="305.0" y="45.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700"></text><text x="305" y="45" text-anchor="middle" font-size="12" fill="#c62828" font-weight="700">混雑</text><path d="M226,114 L258,40" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u20)"/><rect x="260" y="96" width="90" height="36" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="1.8"/><text x="305.0" y="119.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700"></text><text x="305" y="119" text-anchor="middle" font-size="12" fill="#c62828" font-weight="700">混雑</text><path d="M226,114 L258,114" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u20)"/><rect x="260" y="170" width="90" height="36" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="1.8"/><text x="305.0" y="193.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700"></text><text x="305" y="193" text-anchor="middle" font-size="12" fill="#c62828" font-weight="700">混雑</text><path d="M226,114 L258,188" stroke="#c62828" stroke-width="1.6" fill="none" marker-end="url(#u20)"/><text x="180" y="222" text-anchor="middle" font-size="12" fill="#c62828">みんなが同じ一覧から始める</text></g></svg></div><div class="panel after"><div class="tag">リレーディスカバリーを使うと</div><svg viewBox="0 0 360 230" role="img" aria-label="seedから今空いているリレーを受け取ってすすめる図"><defs><marker id="u21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker><marker id="u22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker><marker id="u23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><g font-family="inherit"><rect x="10" y="90" width="80" height="48" rx="8" fill="#f4f7fa" stroke="#d9e0e8" stroke-width="1.5"/><text x="50.0" y="111.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">はじめての</text><text x="50.0" y="127.0" text-anchor="middle" font-size="11" fill="#5b6878">利用者</text><rect x="112" y="90" width="84" height="48" rx="8" fill="#fff" stroke="#1c2430" stroke-width="1.5"/><text x="154.0" y="119.0" text-anchor="middle" font-size="12" fill="#1c2430" font-weight="700">クライアント</text><path d="M90,114 L110,114" stroke="#1c2430" stroke-width="1.5" fill="none" marker-end="url(#u21)"/><rect x="146" y="16" width="70" height="36" rx="8" fill="#f0f6ff" stroke="#1f6feb" stroke-width="2"/><text x="181.0" y="39.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700">seed</text><path d="M150,88 L170,54" stroke="#1f6feb" stroke-width="1.5" fill="none" marker-end="url(#u22)"/><text x="110" y="64" text-anchor="middle" font-size="10.5" fill="#1f6feb">social・JP</text><rect x="246" y="22" width="104" height="36" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.8"/><text x="298.0" y="45.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700"></text><text x="298" y="45" text-anchor="middle" font-size="12" fill="#1a7f37" font-weight="700">空き  load 12%</text><path d="M196,114 L244,40" stroke="#1a7f37" stroke-width="1.6" fill="none" marker-end="url(#u23)"/><rect x="246" y="96" width="104" height="36" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.8"/><text x="298.0" y="119.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700"></text><text x="298" y="119" text-anchor="middle" font-size="12" fill="#1a7f37" font-weight="700">空き  load 20%</text><path d="M196,114 L244,114" stroke="#1a7f37" stroke-width="1.6" fill="none" marker-end="url(#u23)"/><rect x="246" y="170" width="104" height="36" rx="8" fill="#ecf8ef" stroke="#1a7f37" stroke-width="1.8"/><text x="298.0" y="193.0" text-anchor="middle" font-size="13" fill="#1c2430" font-weight="700"></text><text x="298" y="193" text-anchor="middle" font-size="12" fill="#1a7f37" font-weight="700">空き  load 25%</text><path d="M196,114 L244,188" stroke="#1a7f37" stroke-width="1.6" fill="none" marker-end="url(#u23)"/><text x="180" y="224" text-anchor="middle" font-size="12" fill="#1a7f37">今空いているリレーをすすめる</text></g></svg></div></div>
-<ul><li>アカウントを作るとき、決め打ちの一覧の代わりに、seed から「普通の投稿に使えて、今空いているリレー」を受け取ります。</li><li>利用者ごとに違うリレーをすすめられるので、最初から負荷が散らばります。</li></ul></div>
+<ul><li>アカウントを作るとき、決め打ちの一覧の代わりに、自己申告から「普通の投稿に使えて、今空いているリレー」を選んですすめます。</li><li>利用者ごとに違うリレーをすすめられるので、最初から負荷が散らばります。</li></ul></div>
 
 
 <div class="warnbox">
 <p><b>この仕組みでは解決しないこと</b></p>
 <ul>
-  <li><b>seed を使わず、リレーを決め打ちし続けるアプリ。</b>seed は、従うアプリにだけ効きます。そうしたアプリには、今までどおり、リレー側の件数の上限と BAN で対応します。</li>
-  <li><b>そもそも送る量が多すぎるアプリ。</b>seed は負荷をリレーに散らすだけで、量は減らしません。量を減らすのは、アプリの作りの問題です。</li>
+  <li><b>自己申告を見ず、リレーを決め打ちし続けるアプリ。</b>この仕組みは、自己申告を見るアプリにだけ効きます。そうしたアプリには、今までどおり、リレー側の件数の上限と BAN で対応します。</li>
+  <li><b>そもそも送る量が多すぎるアプリ。</b>この仕組みは負荷をリレーに散らすだけで、量は減らしません。量を減らすのは、アプリの作りの問題です。</li>
   <li><b>スパムそのもの。</b>何を断るかは、これまでどおり各リレーが判断します。</li>
   <li><b>DM（NIP-17）の届け先。</b>受け取り先リレー（kind 10050）の決まりのままで、この仕組みは関わりません。</li>
 </ul>
@@ -177,12 +177,12 @@
 
 <!-- 3 -->
 <h2 id="overview"><span class="n">3</span>全体の仕組み</h2>
-<p>リレーの横に置く reporter と、一覧を配る seed の2つでできています。</p>
+<p>中心は、各リレーが出す<b>自己申告</b>です。アプリは自己申告を読んで、自分でリレーを選べます。seed は、それを代わりにやってくれる、あると便利な部品です。</p>
 <div class="grid2">
-  <div class="card"><h4>reporter（各リレーに置く）</h4><p>運営者の鍵で、自分のリレーの負荷・上限・受け入れる用途を、5分ごとに発信します。数字はリレー自身から取るので、外からの推測ではありません。</p></div>
-  <div class="card"><h4>seed（一覧を配る）</h4><p>自己申告を集め、自分でも外から測って食い違いを確かめ、点数を付けます。アプリには、用途と部屋に合うリレーを返します。</p></div>
+  <div class="card"><h4>reporter（各リレーに置く）</h4><p>リレー専用の鍵で、自分のリレーの負荷・上限・受け入れる用途を、5分ごとに発信します。数字はリレー自身から取るので、外からの推測ではありません。</p></div>
+  <div class="card"><h4>seed（あると便利）</h4><p>自己申告を集め、自分でも外から測って食い違いを確かめます。自分で計算できないアプリに、用途と部屋に合うリレーを HTTP で返します。誰が動かしてもよく、同じ自己申告からは同じ答えが出ます。</p></div>
 </div>
-<p>アプリは seed に「この用途で、この部屋に、3つ」と聞きます。seed は、ビットコインのシードのような役割です。</p>
+<p>アプリは「この用途で、この部屋に、3つ」を、自己申告から自分で選ぶか、seed に聞きます。選び方の手順は決まっているので、どちらでも同じリレーになります。</p>
 
 <figure>
 <svg viewBox="0 0 760 340" role="img" aria-label="reporterが自己申告を出し、seedが集めて採点し、アプリに返す流れの図">
@@ -192,7 +192,7 @@
   </defs>
   <g font-size="14" fill="#1c2430">
     <g>
-      <rect x="20" y="24" width="200" height="66" rx="8" fill="#fff" stroke="#1c2430"/><text x="120" y="50" text-anchor="middle" font-weight="700">リレー r</text><text x="120" y="72" text-anchor="middle" font-size="12.5" fill="#5b6878">＋ reporter（運営者の鍵）</text>
+      <rect x="20" y="24" width="200" height="66" rx="8" fill="#fff" stroke="#1c2430"/><text x="120" y="50" text-anchor="middle" font-weight="700">リレー r</text><text x="120" y="72" text-anchor="middle" font-size="12.5" fill="#5b6878">＋ reporter（リレーの鍵）</text>
       <rect x="20" y="110" width="200" height="66" rx="8" fill="#fff" stroke="#1c2430"/><text x="120" y="136" text-anchor="middle" font-weight="700">リレー x</text><text x="120" y="158" text-anchor="middle" font-size="12.5" fill="#5b6878">＋ reporter</text>
       <rect x="20" y="196" width="200" height="66" rx="8" fill="#fff" stroke="#1c2430"/><text x="120" y="222" text-anchor="middle" font-weight="700">ほかの運営者のリレー</text><text x="120" y="244" text-anchor="middle" font-size="12.5" fill="#5b6878">＋ reporter</text>
     </g>
@@ -214,7 +214,7 @@
 </figure>
 
 <h3>HTTP での問い合わせの例</h3>
-<pre><span class="k">GET</span> /v1/relays?use=signaling&amp;n=3&amp;key=&lt;部屋ID&gt;&amp;region=JP
+<pre><span class="k">GET</span> /v1/relays?use=signaling&amp;n=3&amp;key=&lt;部屋ID&gt;&amp;country=JP
 
 { "relays": [
     { "url": "wss://relay-a.example", "score": 92, "load": 18, "expires": 1796600000 },
@@ -225,22 +225,52 @@
 <!-- 4 -->
 <h2 id="report"><span class="n">4</span>自己申告（NIP-66 kind 30166 の拡張）</h2>
 <p>新しい kind は作らず、リレーの監視の決まりである <a href="https://github.com/nostr-protocol/nips/blob/master/66.md">NIP-66</a> の kind 30166 に、タグを足します。今 30166 を読んでいるクライアントは、知らないタグを無視するだけなので、壊れません。</p>
-<p>運営者本人の申告かどうかは、イベントの <code>pubkey</code> が、リレーの NIP-11 に書かれた <code>pubkey</code> と一致するかで見分けます。外部の監視者が出す 30166 とは、別のものとして扱います。</p>
 
+<h3>誰の申告かの確かめ方</h3>
+<p>自己申告は、<b>リレー専用の鍵</b>で署名します。リレーの NIP-11 には、運営者の鍵（<code>pubkey</code>）と、リレー専用の鍵（<code>self</code>）を並べて載せます。</p>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="NIP-11に運営者の鍵とリレーの鍵が並び、自己申告はリレーの鍵で署名される図">
+  <defs><marker id="k1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c2430"/></marker></defs>
+  <g font-size="14" fill="#1c2430">
+    <rect x="20" y="30" width="300" height="190" rx="12" fill="#f4f7fa" stroke="#1c2430" stroke-width="1.5"/>
+    <text x="40" y="58" font-weight="700">NIP-11（r.kojira.io が配る文書）</text>
+    <rect x="40" y="76" width="260" height="56" rx="8" fill="#fff" stroke="#7a3fc4" stroke-width="2"/>
+    <text x="56" y="99" font-weight="700" fill="#7a3fc4">pubkey：運営者の鍵</text>
+    <text x="56" y="120" font-size="12.5" fill="#5b6878">kojira さんの鍵。秘密鍵は手元に置く</text>
+    <rect x="40" y="146" width="260" height="56" rx="8" fill="#fff" stroke="#1f6feb" stroke-width="2"/>
+    <text x="56" y="169" font-weight="700" fill="#1f6feb">self：リレー専用の鍵</text>
+    <text x="56" y="190" font-size="12.5" fill="#5b6878">秘密鍵はリレーのサーバーに置く</text>
+    <rect x="450" y="120" width="290" height="96" rx="12" fill="#fff" stroke="#1f6feb" stroke-width="2"/>
+    <text x="470" y="146" font-weight="700">自己申告（kind 30166）</text>
+    <text x="470" y="170" font-size="12.5">d：wss://r.kojira.io/</text>
+    <text x="470" y="192" font-size="12.5">self の鍵で、5分ごとに自動で署名</text>
+    <path d="M300,174 L446,170" stroke="#1f6feb" stroke-width="2" fill="none" marker-end="url(#k1)"/>
+    <text x="372" y="160" text-anchor="middle" font-size="12" fill="#1f6feb">署名</text>
+    <rect x="450" y="22" width="290" height="70" rx="12" fill="#ecf8ef" stroke="#1a7f37"/>
+    <text x="470" y="48" font-weight="700" fill="#1a7f37">読み手の確かめ方</text>
+    <text x="470" y="70" font-size="12.5">d の URL の NIP-11 を取り、署名の鍵が</text>
+    <text x="470" y="86" font-size="12.5">self と一致すれば、そのリレーの申告</text>
+  </g>
+</svg>
+<figcaption>図3　運営者の鍵とリレーの鍵を、同じ NIP-11 に並べる。NIP-11 を書き換えられるのは、ドメインとサーバーを持つ運営者だけ。</figcaption>
+</figure>
+<ul>
+  <li>NIP-11 を配れるのはドメインとサーバーの持ち主だけなので、<code>self</code> が載っていれば「このリレーの運営者が、この鍵を自分のリレーの鍵だと言っている」ことになります。同じ文書の <code>pubkey</code> で、誰の運営かも分かります。</li>
+  <li>運営者の秘密鍵をサーバーに置かずに済みます。サーバーが乗っ取られても、漏れるのはリレー専用の鍵だけです。NIP-11 の <code>self</code> を新しい鍵に替えれば、古い鍵の申告は誰にも信用されなくなります。</li>
+  <li>署名の鍵が <code>self</code> と一致しない 30166 は、外部の監視者の情報として扱います。</li>
+</ul>
+
+<h3>足すタグ</h3>
 <div class="wrap"><table>
   <tr><th>タグ</th><th>意味</th></tr>
-  <tr><td><code>self</code></td><td>運営者本人の申告であることを示します。<code>pubkey</code> が NIP-11 と一致しなければ、読み手は無視します。</td></tr>
-  <tr><td><code>load</code>, 0〜100</td><td>今の負荷の目安（%）。5分間の 90 パーセンタイルで計算し、一瞬の山で割り当てが揺れないようにします。</td></tr>
-  <tr><td><code>conn</code>, 今, 上限</td><td>今の接続数と、受け付ける上限。</td></tr>
-  <tr><td><code>rate</code>, 種類, 今, 上限</td><td>1秒あたりの受信件数と上限。種類は <code>all</code>・<code>ephemeral</code>・<code>regular</code>。</td></tr>
-  <tr><td><code>limit</code>, 範囲, 件数, 秒</td><td>件数の上限。範囲は <code>pubkey</code>（1人ごと）・<code>source</code>（送り元ごと）。</td></tr>
-  <tr><td><code>reject</code>, 割合</td><td>直近5分間に、書き込みを断った割合（0〜1）。</td></tr>
-  <tr><td><code>use</code>, 用途</td><td>運営者が受け入れる用途。<code>!</code> を付けると拒否。複数書けます。</td></tr>
-  <tr><td><code>region</code>, 国コード</td><td>接続を受け付ける地域。書かなければ全世界。</td></tr>
-  <tr><td><code>contact</code>, URL か npub</td><td>用途の相談先。</td></tr>
+  <tr><td><code>load</code>, 0〜100</td><td>今の負荷の目安（%）。5分間の 90 パーセンタイルで計算し、5きざみに丸めます。80 以上は「新しい利用を受けたくない」という意味です。</td></tr>
+  <tr><td><code>limit</code>, 範囲, 件数, 秒</td><td>件数の上限。範囲は <code>pubkey</code>（作者ごと）・<code>source</code>（接続元ごと）・<code>ephemeral</code>（エフェメラル全体）。この内側に収めれば、断られません。</td></tr>
+  <tr><td><code>U</code>, 用途</td><td>運営者が受け入れる用途。<code>!</code> を付けると拒否。複数書けます。1文字なので <code>#U</code> で絞り込めます。</td></tr>
+  <tr><td><code>accept-country</code>, 国コード</td><td>接続を受け付ける国（ISO 3166-1 の2文字）。書かなければ全世界。リレーの場所を表す NIP-66 の <code>g</code> とは別です。</td></tr>
 </table></div>
+<p>対応している NIP（<code>N</code>）など、NIP-66 にもともとあるタグも一緒に使えます。</p>
 
-<h3>用途（<code>use</code>）</h3>
+<h3>用途（<code>U</code>）</h3>
 <div class="wrap"><table>
   <tr><th>用途</th><th>中身</th></tr>
   <tr><td><code>social</code></td><td>普通の投稿（kind 1、リアクションなど）</td></tr>
@@ -252,21 +282,17 @@
 <h3>イベントの例</h3>
 <pre>{
   "kind": 30166,
-  "pubkey": "<span class="c">&lt;リレーの NIP-11 の pubkey と同じ&gt;</span>",
+  "pubkey": "<span class="c">&lt;リレーの NIP-11 の self と同じ&gt;</span>",
+  "content": "",
   "tags": [
-    ["d", "wss://x.kojira.io/"],
-    ["self"],
-    ["load", "23"],
-    ["conn", "140", "10000"],
-    ["rate", "all", "6", "100"],
-    ["rate", "ephemeral", "2", "100"],
+    ["d", "wss://r.kojira.io/"],
+    ["N", "1"], ["N", "11"], ["N", "17"], ["N", "42"],
+    ["load", "25"],
     ["limit", "pubkey", "300", "180"],
-    ["limit", "source", "200", "600"],
-    ["reject", "0.012"],
-    ["use", "social"], ["use", "dm"], ["use", "signaling"], ["use", "!bulk"],
-    ["contact", "npub1…"]
-  ],
-  "content": "<span class="c">&lt;NIP-11 の文書（任意）&gt;</span>"
+    ["limit", "ephemeral", "6000", "60"],
+    ["U", "social"], ["U", "dm"], ["U", "!signaling"], ["U", "!bulk"],
+    ["accept-country", "JP"]
+  ]
 }</pre>
 <p>上の数字は書き方の例で、実際の値ではありません。</p>
 
@@ -280,7 +306,7 @@
 
 <!-- 5 -->
 <h2 id="rooms"><span class="n">5</span>部屋ごとにリレーを分ける</h2>
-<p>MMO のサーバー分けのように、部屋（通話・チャット・ゲームの部屋など）ごとに、使うリレーを分けます。seed は、同じ部屋 ID には同じ組を返します（rendezvous hashing）。部屋が違えば、別のリレーに散らばります。</p>
+<p>MMO のサーバー分けのように、部屋（通話・チャット・ゲームの部屋など）ごとに、使うリレーを分けます。使えるリレーそれぞれについて <code>sha256(部屋 ID + リレーの URL)</code> を計算し、値の小さい順に選びます（rendezvous hashing）。同じ部屋の人は同じリレーに集まり、部屋が違えば別のリレーに散らばります。</p>
 
 <figure>
 <svg viewBox="0 0 760 300" role="img" aria-label="部屋ごとに別のリレーの組が割り当てられ、負荷の高いリレーは新しい割り当てから外れる図">
@@ -307,14 +333,14 @@
     <text x="605" y="175" fill="#5b6878" font-size="12.5">同じ組に集まる</text>
   </g>
 </svg>
-<figcaption>図3　部屋ごとの割り当て。1つのリレーが受け持つのは、全体の一部の部屋だけになる。</figcaption>
+<figcaption>図4　部屋ごとの割り当て。1つのリレーが受け持つのは、全体の一部の部屋だけになる。</figcaption>
 </figure>
 
 <ul>
   <li>負荷が 80% を超えたリレーには、新しい部屋を割り当てません。そのリレーを使っていた部屋は、外れた1つ分だけが入れ替わります。</li>
   <li>自己申告がなく、外部の監視者の情報しかないリレーは、了解のない利用を避けるため、既定では返しません。</li>
   <li>アプリは、リレーに <code>rate-limited</code> や <code>blocked</code> を返されたら、そのリレーへの送信をしばらく止めます。</li>
-  <li>seed に届かないときは、前回の一覧を24時間まで使ってかまいません。</li>
+  <li>自己申告が取れないときは、前回の一覧を24時間まで使ってかまいません。</li>
 </ul>
 
 <!-- 6 -->
@@ -354,7 +380,7 @@
     <circle cx="540" cy="305" r="9" fill="#fff" stroke="#9aa6b3"/><text x="556" y="310" font-size="12" fill="#5b6878">灰色：スマホから直接はつながない</text>
   </g>
 </svg>
-<figcaption>図4　スマホは組の中の3つにつなぐだけで、組全体の投稿を読み書きできる。1つが落ちても、残りの2つで足りる。</figcaption>
+<figcaption>図5　スマホは組の中の3つにつなぐだけで、組全体の投稿を読み書きできる。1つが落ちても、残りの2つで足りる。</figcaption>
 </figure>
 
 <h3>まとめ役は置かない。リレーどうしの相互の了解で決める</h3>
@@ -397,7 +423,7 @@
     <line x1="230" y1="312" x2="270" y2="312" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/><text x="278" y="317" font-size="12.5" fill="#5b6878">片方だけ（無効）</text>
   </g>
 </svg>
-<figcaption>図5　組は相互の了解だけで決まる。まとめ役はいない。</figcaption>
+<figcaption>図6　組は相互の了解だけで決まる。まとめ役はいない。</figcaption>
 </figure>
 
 <h3>自己申告に足すタグ</h3>
@@ -437,7 +463,7 @@
     <text x="560" y="162" font-size="12" text-anchor="middle">タグ付きの投稿を取り込む</text>
   </g>
 </svg>
-<figcaption>図6　strfry での組み方。相手の追加や削除は、router の設定を書き換えるだけで反映される。</figcaption>
+<figcaption>図7　strfry での組み方。相手の追加や削除は、router の設定を書き換えるだけで反映される。</figcaption>
 </figure>
 <ul>
   <li><b>再起動は要りません。</b>router は設定ファイルの変更を監視して読み直し、増えた相手にだけつなぎ、外れた相手からだけ切ります。</li>
@@ -455,8 +481,8 @@
 <h2 id="abuse"><span class="n">7</span>乱用への備え</h2>
 <div class="wrap"><table>
   <tr><th>心配なこと</th><th>備え</th></tr>
-  <tr><td>自己申告でうそをつく</td><td>seed が自分でも接続・読み書きを測り、申告と食い違えば点数を下げます。</td></tr>
-  <tr><td>1つの seed に頼りすぎる</td><td>自己申告は誰でも集められるので、seed は誰でも動かせます。アプリは複数の seed の結果を合わせられます。</td></tr>
+  <tr><td>自己申告でうそをつく</td><td>アプリや seed が自分でも測り、申告と食い違えば使いません（例：signaling を受けると言いながら、エフェメラルを断る）。</td></tr>
+  <tr><td>1つの seed に頼りすぎる</td><td>アプリは seed がなくても、自己申告から自分で選べます。seed は誰でも動かせます。</td></tr>
   <tr><td>組の中で、送り先を増やされる</td><td>投稿にはクラスタ名しか書けず、送り先は組んでいる相手だけです。</td></tr>
   <tr><td>勝手なリレーが組に入り込む</td><td>今のメンバーの2つ以上と相互に組まないと入れません。片方だけの申告は無視します。</td></tr>
   <tr><td>まとめ役がいなくなる・鍵が漏れる</td><td>まとめ役を置きません。各運営者が、自分の組む相手だけを決めます。</td></tr>
@@ -464,16 +490,18 @@
   <tr><td>リレーどうしで投げ合って止まらない</td><td>相手が新しく保存した投稿だけが流れてきます。もう持っている投稿は保存されないので、そこで止まります。</td></tr>
   <tr><td>スパムにタグを付けて広げる</td><td>受け取った各メンバーが、自分の BAN の一覧と件数の上限で判定します。</td></tr>
   <tr><td>1つのリレーの誤った BAN が広がる</td><td>BAN の一覧は共有しません。各リレーが自分の方針で判定します。</td></tr>
+  <tr><td>リレーの鍵が漏れる</td><td>運営者の鍵は、リレーのサーバーに置きません。漏れるのはリレー専用の鍵だけで、NIP-11 の <code>self</code> を替えれば、古い鍵の申告は信用されなくなります。</td></tr>
   <tr><td>負荷の数字が攻撃の目安になる</td><td>数字は丸めて出します。seed の HTTP には上限とキャッシュを付けます。</td></tr>
 </table></div>
 
 <!-- 8 -->
 <h2 id="stages"><span class="n">8</span>進め方</h2>
 <ol class="steps">
-  <li><b>自己申告を出す</b><span>r.kojira.io・x.kojira.io・n.kojira.io で reporter を動かし、1週間ほど、<code>load</code> の計算が実態に合うか確かめます。</span></li>
-  <li><b>seed を動かす</b><span>kojira.io で、自己申告を集め、外から測り、点数を付けて、HTTP と Nostr の両方で返します。</span></li>
-  <li><b>文書と NIP の提案</b><span>英語の文書を用意し、NIP-66 への追記を提案します。アプリの作者に使い方を案内します。</span></li>
-  <li><b>クラスタ</b><span><code>cluster</code>・<code>peer</code> のタグ、投稿の1文字のタグ、strfry 向けの cluster-agent と cluster-filter を作ります。最初は r・x・n と、今つながっている wirednet・ydg・shino3 で、日本の social の組を試します（相手の運営者の了解を取ってから）。</span></li>
+  <li><b>作る（済み）</b><span>reporter、選び方のライブラリ、strfry 向けの cluster-agent と cluster-filter を作りました。手元の strfry 4台で、自己申告、相互の組、取り込み、取りこぼしの補い、組への参加と脱退を確かめています。</span></li>
+  <li><b>自己申告を出す</b><span>r.kojira.io・x.kojira.io・n.kojira.io で reporter を動かします。r と x には、リレー専用の鍵を作って NIP-11 の <code>self</code> に載せます。1週間ほど、<code>load</code> の計算が実態に合うか確かめます。</span></li>
+  <li><b>クラスタを試す</b><span>まず r と x で組みます。そのあと、今つながっている wirednet・ydg・shino3 の運営者に声をかけ、日本の social の組を試します。</span></li>
+  <li><b>NIP の提案</b><span>NIP-66 への追記（自己申告）と、新しい NIP（クラスタ）を提案します。実装したクライアントとリレーを添えます。</span></li>
+  <li><b>seed（必要なら）</b><span>自分で計算できないアプリのために、HTTP で一覧を返す seed を kojira.io で動かします。</span></li>
 </ol>
 
 <h3>まだ決まっていないこと</h3>
@@ -495,7 +523,7 @@
 <p>連絡先：kojira（<code>npub1k0jrarx8um0lyw3nmysn50539ky4k8p7gfgzgrsvn8d7lccx3d0s38dczd</code>）</p>
 
 <footer>
-  リレーディスカバリー（relay-discovery）設計案 v0.3（2026-12-06）。内容は変わることがあります。
+  リレーディスカバリー（relay-discovery）設計案 v0.4（2026-12-06）。内容は変わることがあります。
 </footer>
 </main>
 </body>

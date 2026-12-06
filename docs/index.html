@@ -62,7 +62,7 @@
 <main>
 
 <header>
-  <span class="status">設計案 v0.1・意見募集中</span>
+  <span class="status">設計案 v0.2・意見募集中</span>
   <h1>relay-seed<br>運営者の了解と負荷にもとづく、リレーの選び方と組（クラスタ）</h1>
   <p class="lead">アプリが「どのリレーを、どれくらい使ってよいか」を、リレー運営者の意思と今の負荷から決められるようにするための提案です。Nostr のリレーを運営している方に読んでいただき、意見をもらうために書いています。</p>
 </header>
@@ -307,26 +307,62 @@
 <figcaption>図4　スマホは組の中の3つにつなぐだけで、組全体の投稿を読み書きできる。1つが落ちても、残りの2つで足りる。</figcaption>
 </figure>
 
-<h3>組に入るには、両方の了解が要る</h3>
-<p>「jp-social」という名前を誰でも名乗れると困るので、名前は、まとめ役の鍵と組み合わせて一意にします。</p>
+<h3>まとめ役は置かない。リレーどうしの相互の了解で決める</h3>
+<p>特定の人の鍵で組の一覧を管理すると、その人がいなくなったり鍵が漏れたりしたときに組が止まるか、乗っ取られます。1人の判断で組が決まることにもなります。そこで、組はリレーどうしの了解だけで決めます。考え方は、インターネットの経路交換（BGP）のピアリングと同じです。</p>
+<ul>
+  <li>各リレーは、自己申告の 30166 に、組の名前と、組む相手のリレーを書きます。</li>
+  <li><b>お互いに相手を書いているときだけ</b>、2つのリレーは組んでいることになります。片方だけでは何も起きません。</li>
+  <li><b>加入</b>：今のメンバーのうち<b>2つ以上</b>と相互に組んだリレーが、メンバーになります。1つのリレーの判断だけでは入れません。</li>
+  <li><b>脱退</b>：自分の自己申告から外すだけです。誰の許可も要りません。</li>
+  <li><b>相手を外す</b>：自分の一覧から外すだけです。その相手とは、転送も同期もしなくなります。</li>
+</ul>
+
 <figure>
-<svg viewBox="0 0 760 250" role="img" aria-label="クラスタの定義とリレーの自己申告の両方がそろったリレーだけがメンバーになる図">
+<svg viewBox="0 0 760 330" role="img" aria-label="相互に組んだリレーだけが組になり、2つ以上のメンバーと相互に組んだリレーが加入できる図">
+  <defs>
+    <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+  </defs>
   <g font-size="14" fill="#1c2430">
-    <circle cx="300" cy="105" r="100" fill="#1f6feb" fill-opacity=".10" stroke="#1f6feb" stroke-width="2"/>
-    <circle cx="460" cy="105" r="100" fill="#1a7f37" fill-opacity=".10" stroke="#1a7f37" stroke-width="2"/>
-    <text x="268" y="92" text-anchor="middle" font-weight="700" fill="#1f6feb">クラスタの定義</text>
-    <text x="268" y="114" text-anchor="middle" font-size="12.5">まとめ役の鍵で署名</text>
-    <text x="268" y="132" text-anchor="middle" font-size="12.5">メンバーの一覧</text>
-    <text x="492" y="92" text-anchor="middle" font-weight="700" fill="#1a7f37">リレーの自己申告</text>
-    <text x="492" y="114" text-anchor="middle" font-size="12.5">運営者の鍵で</text>
-    <text x="492" y="132" text-anchor="middle" font-size="12.5">「この組に入る」</text>
-    <text x="380" y="110" text-anchor="middle" font-weight="700" font-size="20">★</text>
-    <path d="M380,122 L380,222" stroke="#1c2430" stroke-width="1.4" stroke-dasharray="3 3"/>
-    <text x="380" y="242" text-anchor="middle" font-weight="700">★ 重なり ＝ メンバー（両方そろったリレーだけ）</text>
+    <rect x="20" y="20" width="420" height="270" rx="18" fill="#f0f6ff" stroke="#1f6feb" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="40" y="46" font-weight="700" fill="#1f6feb">jp-social</text>
+    <g stroke="#1f6feb" stroke-width="3" fill="none">
+      <path d="M120,110 L300,110"/><path d="M120,110 L120,230"/><path d="M300,110 L300,230"/><path d="M120,230 L300,230"/><path d="M120,110 L300,230"/>
+    </g>
+    <g stroke="#1a7f37" stroke-width="3" fill="none"><path d="M300,110 L520,140"/><path d="M300,230 L520,140"/></g>
+    <path d="M660,250 L336,232" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#a5)"/>
+    <g>
+      <circle cx="120" cy="110" r="30" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="120" y="115" text-anchor="middle" font-weight="700">A</text>
+      <circle cx="300" cy="110" r="30" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="300" y="115" text-anchor="middle" font-weight="700">B</text>
+      <circle cx="120" cy="230" r="30" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="120" y="235" text-anchor="middle" font-weight="700">C</text>
+      <circle cx="300" cy="230" r="30" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="300" y="235" text-anchor="middle" font-weight="700">D</text>
+      <circle cx="520" cy="140" r="30" fill="#ecf8ef" stroke="#1a7f37" stroke-width="2"/><text x="520" y="145" text-anchor="middle" font-weight="700">E</text>
+      <circle cx="690" cy="250" r="30" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="690" y="255" text-anchor="middle" font-weight="700">F</text>
+    </g>
+    <text x="560" y="92" font-size="12.5" fill="#1a7f37">E：B・D の2つと</text>
+    <text x="560" y="110" font-size="12.5" fill="#1a7f37">相互に組んだ → 加入</text>
+    <text x="560" y="196" font-size="12.5" fill="#c62828">F：D を書いたが、</text>
+    <text x="560" y="214" font-size="12.5" fill="#c62828">D は F を書いていない</text>
+    <text x="560" y="232" font-size="12.5" fill="#c62828">→ 何も起きない</text>
+    <line x1="40" y1="312" x2="80" y2="312" stroke="#1f6feb" stroke-width="3"/><text x="88" y="317" font-size="12.5" fill="#5b6878">相互に組んでいる</text>
+    <line x1="230" y1="312" x2="270" y2="312" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/><text x="278" y="317" font-size="12.5" fill="#5b6878">片方だけ（無効）</text>
   </g>
 </svg>
-<figcaption>図5　まとめ役が一覧に載せ、運営者も参加を表明したリレーだけが、組のメンバーになる。</figcaption>
+<figcaption>図5　組は相互の了解だけで決まる。まとめ役はいない。</figcaption>
 </figure>
+
+<h3>自己申告に足すタグ</h3>
+<pre>["cluster", "jp-social"],
+["peer", "jp-social", "wss://relay-b.example/"],
+["peer", "jp-social", "wss://relay-d.example/"]</pre>
+
+<h3>組の中の広げ方</h3>
+<ul>
+  <li><b>転送</b>：タグの付いた投稿を<b>初めて保存したときだけ</b>、組んでいる相手に送ります。もう持っている投稿は送らないので、全員に行き渡ったところで止まります。</li>
+  <li>送る前に、自分の書き込みの判定（BAN の一覧、元の作者の鍵ごとの件数の上限）を通します。断った投稿は、相手にも送りません。</li>
+  <li>相手には、運営者の鍵で認証（NIP-42）してから送ります。受け取る側は、件数の上限を送り元の IP ではなく、元の作者の鍵で数えます。</li>
+  <li><b>同期</b>：転送の取りこぼしは、組んでいる相手どうしの negentropy の同期（タグの付いた投稿だけ）で埋めます。</li>
+  <li>同じ名前で、つながっていない組が別々にできることがあります。互いに転送しないので害はありません。seed には、どのリレーを含む組かを指定して聞けます。</li>
+</ul>
 
 <div class="warnbox">
 <p>組の中で投稿を広げる分、メンバーの保存量と同期の通信は増えます。組を大きくしすぎないこと（数個〜十数個）と、広げる用途を絞ることが大事です。DM（NIP-17）は受け取り先リレーに届ける決まりなので、組とは別に扱います。</p>
@@ -338,9 +374,11 @@
   <tr><th>心配なこと</th><th>備え</th></tr>
   <tr><td>自己申告でうそをつく</td><td>seed が自分でも接続・読み書きを測り、申告と食い違えば点数を下げます。</td></tr>
   <tr><td>1つの seed に頼りすぎる</td><td>自己申告は誰でも集められるので、seed は誰でも動かせます。アプリは複数の seed の結果を合わせられます。</td></tr>
-  <tr><td>組の中の転送で、送り先を増やされる</td><td>投稿にはクラスタ名しか書けず、送り先は組のメンバーだけです。</td></tr>
+  <tr><td>組の中の転送で、送り先を増やされる</td><td>投稿にはクラスタ名しか書けず、送り先は組んでいる相手だけです。</td></tr>
+  <tr><td>勝手なリレーが組に入り込む</td><td>今のメンバーの2つ以上と相互に組まないと入れません。片方だけの申告は無視します。</td></tr>
+  <tr><td>まとめ役がいなくなる・鍵が漏れる</td><td>まとめ役を置きません。各運営者が、自分の組む相手だけを決めます。</td></tr>
   <tr><td>転送で送り元がまとまり、上限が効かなくなる</td><td>件数の上限は、元の作者の鍵で数えます。転送する側は、運営者の鍵で認証（NIP-42）してから送ります。</td></tr>
-  <tr><td>リレーどうしで投げ合って止まらない</td><td>受け取った投稿は、もう一度は転送しません（1回だけ）。</td></tr>
+  <tr><td>リレーどうしで投げ合って止まらない</td><td>初めて保存した投稿だけを転送し、もう持っている投稿は送りません。</td></tr>
   <tr><td>スパムにタグを付けて広げる</td><td>受け取った各メンバーが、自分の BAN の一覧と件数の上限で判定します。</td></tr>
   <tr><td>負荷の数字が攻撃の目安になる</td><td>数字は丸めて出します。seed の HTTP には上限とキャッシュを付けます。</td></tr>
 </table></div>
@@ -351,7 +389,7 @@
   <li><b>自己申告を出す</b><span>r.kojira.io・x.kojira.io・n.kojira.io で reporter を動かし、1週間ほど、<code>load</code> の計算が実態に合うか確かめます。</span></li>
   <li><b>seed を動かす</b><span>kojira.io で、自己申告を集め、外から測り、点数を付けて、HTTP と Nostr の両方で返します。</span></li>
   <li><b>文書と NIP の提案</b><span>英語の文書を用意し、NIP-66 への追記を提案します。アプリの作者に使い方を案内します。</span></li>
-  <li><b>クラスタ</b><span>クラスタの定義のイベント、1文字のタグ、組の中の同期と転送を作ります。最初は日本の social 向けの組で試します。</span></li>
+  <li><b>クラスタ</b><span><code>cluster</code>・<code>peer</code> のタグ、投稿の1文字のタグ、組の中の転送と同期を作ります。最初は r・x・n と、今つながっている wirednet・ydg・shino3 で、日本の social の組を試します（相手の運営者の了解を取ってから）。</span></li>
 </ol>
 
 <h3>まだ決まっていないこと</h3>
@@ -359,6 +397,7 @@
   <li>クラスタのタグに使う1文字。</li>
   <li>用途の分け方（今の4つで足りるか）。</li>
   <li>外部の監視者の 30166 を、どこまで信じるか。</li>
+  <li>加入に必要な相手の数（今は2つ）を、組ごとに変えられるようにするか。</li>
   <li>組の中で BAN の一覧を共有するか。</li>
 </ul>
 
@@ -373,7 +412,7 @@
 <p>連絡先：kojira（<code>npub1k0jrarx8um0lyw3nmysn50539ky4k8p7gfgzgrsvn8d7lccx3d0s38dczd</code>）</p>
 
 <footer>
-  relay-seed 設計案 v0.1（2026-12-06）。内容は変わることがあります。
+  relay-seed 設計案 v0.2（2026-12-06）。内容は変わることがあります。
 </footer>
 </main>
 </body>

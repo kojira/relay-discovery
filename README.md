@@ -1,4 +1,4 @@
-# relay-seed
+# relay-discovery
 
 Relay discovery with operator consent and live load, so apps can spread their traffic across relays instead of hard-coding a few.
 

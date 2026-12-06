@@ -1,4 +1,4 @@
-# relay-seed 設計（v0.3 案）
+# リレーディスカバリー（relay-discovery）設計（v0.3 案）
 
 ## 目的
 
@@ -208,7 +208,7 @@ strfry のソース（hoytech/strfry 4cd3cf6、2026-09-04）で確かめたこ�
 
 ## 置き場所
 
-- 新しいリポジトリ `kojira/relay-seed`（公開）。
+- 新しいリポジトリ `kojira/relay-discovery`（公開）。
   - 公開リポジトリなので、配備の細かいこと（ホスト名以外の経路、鍵の置き場所など）は書かない。それらは strfry-relay-ops に置く。
 - 言語：Node.js（nostr-tools）。reporter は、ほかの運営者も使えるように、設定ファイル1つで動くようにする。
 

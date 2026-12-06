@@ -33,7 +33,7 @@ class P:
 def pair(before,after,blabel,alabel):
     return ('<div class="ba">'
             f'<div class="panel before"><div class="tag">今</div>{before.svg(blabel)}</div>'
-            f'<div class="panel after"><div class="tag">relay-seed を使うと</div>{after.svg(alabel)}</div>'
+            f'<div class="panel after"><div class="tag">リレーディスカバリーを使うと</div>{after.svg(alabel)}</div>'
             '</div>')
 
 cases=[]

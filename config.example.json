@@ -1,0 +1,38 @@
+{
+  "relayUrl": "wss://relay.example.com",
+  "secretKeyFile": "/etc/relay-discovery/self.key",
+  "frequency": 300,
+  "publishTo": ["wss://relay.example.com", "wss://nos.lol", "wss://relay.damus.io"],
+  "readFrom": ["wss://relay.example.com", "wss://nos.lol"],
+
+  "load": {
+    "source": { "type": "strfry", "metricsUrl": "http://127.0.0.1:7777/metrics" },
+    "caps": { "maxConnections": 10000, "maxEventsPerSec": 100 },
+    "sampleEverySec": 15,
+    "windowSec": 300
+  },
+  "limits": [
+    { "scope": "pubkey", "events": 300, "seconds": 180 },
+    { "scope": "ephemeral", "events": 6000, "seconds": 60 }
+  ],
+  "uses": { "accept": ["social", "dm", "signaling"], "refuse": ["bulk"] },
+  "acceptCountries": [],
+  "nips": [1, 9, 11, 40, 42, 45, 50, 59, 70, 77],
+
+  "clusters": [
+    { "name": "jp-social", "peers": ["wss://peer-1.example.com", "wss://peer-2.example.com"] }
+  ],
+  "strfry": {
+    "routerConfig": "/etc/strfry/router-cluster.conf",
+    "pluginCmd": "/opt/relay-discovery/bin/cluster-filter.js --config /etc/relay-discovery/config.json",
+    "strfryBin": "/usr/local/bin/strfry",
+    "strfryConfig": "/etc/strfry.conf",
+    "syncEverySec": 3600
+  },
+  "filter": {
+    "banlistFile": "/etc/strfry/banlist.txt",
+    "authorLimit": { "events": 300, "seconds": 180 },
+    "maxEventBytes": 131072,
+    "maxTags": 2000
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "relay-discovery",
+  "version": "0.1.0",
+  "description": "NIP-66 operator reports, relay selection and relay clusters",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "rd-reporter": "bin/reporter.js",
+    "rd-cluster-agent": "bin/cluster-agent.js",
+    "rd-cluster-filter": "bin/cluster-filter.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.0.1",
+    "nostr-tools": "2.26.1",
+    "ws": "^8.23.1"
+  }
+}

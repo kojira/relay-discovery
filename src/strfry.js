@@ -1,0 +1,111 @@
+// strfry integration: router config for cluster streams, and the decision
+// logic of the cluster-filter plugin (router pluginDown).
+
+import { CLUSTER_TAG } from './cluster.js';
+
+const q = (s) => JSON.stringify(s);
+
+/**
+ * Render a strfry router config. Streams not managed by us are passed in
+ * `extraStreams` as raw text and kept as they are.
+ * @param {object} o
+ * @param {{name:string, peers:string[]}[]} o.clusters
+ * @param {string} o.pluginCmd path of the cluster-filter plugin
+ * @param {number} [o.connectionTimeout]
+ * @param {string} [o.extraStreams] raw text of other streams
+ */
+export function renderRouterConfig({ clusters, pluginCmd, connectionTimeout = 20, extraStreams = '' }) {
+  const lines = [
+    '# Written by relay-discovery cluster-agent. Streams named cluster_* are replaced on every update.',
+    `connectionTimeout = ${connectionTimeout}`,
+    '',
+    'streams {',
+  ];
+  for (const c of clusters) {
+    if (c.peers.length === 0) continue;
+    const filter = JSON.stringify({ [`#${CLUSTER_TAG}`]: [c.name] });
+    lines.push(`    cluster_${c.name.replace(/-/g, '_')} {`);
+    lines.push('        dir = "down"');
+    lines.push(`        filter = ${filter}`);
+    lines.push(`        pluginDown = ${q(`${pluginCmd} --cluster ${c.name}`)}`);
+    lines.push('        urls = [');
+    for (const p of c.peers) lines.push(`            ${q(p)}`);
+    lines.push('        ]');
+    lines.push('    }');
+  }
+  if (extraStreams.trim()) lines.push(extraStreams.replace(/\s+$/, ''));
+  lines.push('}', '');
+  return lines.join('\n');
+}
+
+/**
+ * Decide on one event pulled from a peer.
+ * @param {object} req strfry plugin request ({type, event, sourceType, sourceInfo, ...})
+ * @param {object} ctx
+ * @param {string} ctx.cluster
+ * @param {Set<string>} ctx.peers allowed peer urls (normalized)
+ * @param {(pubkey:string)=>boolean} ctx.isBanned
+ * @param {(pubkey:string, now:number)=>boolean} ctx.overLimit per-author rate limit
+ * @param {number} [ctx.maxEventBytes] largest serialized event to accept
+ * @param {number} [ctx.maxTags] most tags to accept
+ * @param {number} [ctx.now] unix seconds
+ * @returns {{action:'accept'|'reject'|'shadowReject', msg?:string}}
+ */
+export function decide(req, ctx) {
+  const ev = req.event;
+  if (!ev || typeof ev !== 'object') return { action: 'reject', msg: 'invalid: no event' };
+  // Stream: router pull. Sync: `strfry sync` run by cluster-agent with this plugin as writePolicy.
+  if (req.sourceType && req.sourceType !== 'Stream' && req.sourceType !== 'Sync') {
+    return { action: 'reject', msg: 'blocked: not a cluster stream' };
+  }
+  if (ctx.peers && req.sourceInfo && !ctx.peers.has(normalize(req.sourceInfo))) {
+    return { action: 'shadowReject', msg: 'blocked: not a peer' };
+  }
+  const tags = Array.isArray(ev.tags) ? ev.tags : [];
+  if (!tags.some((t) => t[0] === CLUSTER_TAG && t[1] === ctx.cluster)) {
+    return { action: 'shadowReject', msg: 'blocked: not tagged for this cluster' };
+  }
+  if (tags.some((t) => t[0] === '-')) return { action: 'shadowReject', msg: 'blocked: protected event' };
+  // router and sync write straight to the DB, skipping the relay's own size checks
+  if (ctx.maxTags && tags.length > ctx.maxTags) return { action: 'shadowReject', msg: 'invalid: too many tags' };
+  if (ctx.maxEventBytes && Buffer.byteLength(JSON.stringify(ev)) > ctx.maxEventBytes) {
+    return { action: 'shadowReject', msg: 'invalid: event too large' };
+  }
+  const now = ctx.now ?? Math.floor(Date.now() / 1000);
+  const exp = tags.find((t) => t[0] === 'expiration');
+  if (exp && Number(exp[1]) > 0 && Number(exp[1]) <= now) return { action: 'shadowReject', msg: 'blocked: expired' };
+  if (ctx.isBanned(ev.pubkey)) return { action: 'shadowReject', msg: 'blocked: pubkey is banned' };
+  if (ctx.overLimit(ev.pubkey, now)) return { action: 'shadowReject', msg: 'rate-limited: author' };
+  return { action: 'accept' };
+}
+
+function normalize(u) {
+  try {
+    const x = new URL(u);
+    if (x.port === '443' && x.protocol === 'wss:') x.port = '';
+    if (!x.pathname) x.pathname = '/';
+    x.hash = ''; x.search = '';
+    return x.toString();
+  } catch { return u; }
+}
+
+/** Sliding-window counter per author. */
+export class AuthorLimiter {
+  constructor(events, seconds) {
+    this.events = events;
+    this.seconds = seconds;
+    this.hits = new Map();
+  }
+
+  /** Records a hit; true when the author is over the limit. */
+  hit(pubkey, now) {
+    const cutoff = now - this.seconds;
+    const arr = (this.hits.get(pubkey) ?? []).filter((t) => t > cutoff);
+    arr.push(now);
+    this.hits.set(pubkey, arr);
+    if (this.hits.size > 100_000) {
+      for (const [k, v] of this.hits) if (!v.length || v.at(-1) <= cutoff) this.hits.delete(k);
+    }
+    return arr.length > this.events;
+  }
+}

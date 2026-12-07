@@ -20,6 +20,19 @@ test('parse real nostrfy stats', () => {
   assert.ok(s.connections >= 0 && s.eventsIn > 0);
 });
 
+test('utilization counts accepted events, not everything received', () => {
+  // 100 EVENT messages/s arrive, the write policy drops all but 1/s
+  const a = { at: 0, connections: 0, eventsIn: 0, accepted: 0, writeBusyUs: 0 };
+  const b = { at: 10_000, connections: 0, eventsIn: 1000, accepted: 10, writeBusyUs: 0 };
+  assert.equal(utilization(a, b, { maxEventsPerSec: 50 }), 0.02);
+});
+
+test('strfry sample reads accepted = written + dups', () => {
+  const s = strfrySample('strfry_write_events_total 7\nstrfry_write_dups_total 3\nnostr_client_messages_total{verb="EVENT"} 99\n', 0);
+  assert.equal(s.accepted, 10);
+  assert.equal(s.eventsIn, 99);
+});
+
 test('utilization takes the highest part', () => {
   const a = { at: 0, connections: 100, eventsIn: 0, writeBusyUs: 0 };
   const b = { at: 10_000, connections: 100, eventsIn: 500, writeBusyUs: 2_000_000 };

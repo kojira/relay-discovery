@@ -1,8 +1,14 @@
 // Load estimation from a relay's own numbers.
 //
 // A sample is a snapshot of counters. Utilization between two samples is the
-// highest of: connections / max, events per second / max, and the share of
-// time the writer was busy. `load` is the 90th percentile of the
+// highest of: connections / max, accepted events per second / max, and the
+// share of time the writer was busy.
+//
+// "Accepted" means events that got past the write policy (strfry: written +
+// duplicates; nostrfy: accepted). Events that the policy drops (for example
+// ephemeral floods from a blocked source) cost little and are not counted, so
+// that the operator's own ceiling (e.g. strfry-ratelimit total_rate_per_sec)
+// can be used as maxEventsPerSec. `load` is the 90th percentile of the
 // utilizations inside the window, so that one spike does not move it.
 
 /** Parse Prometheus text format into Map<"name{labels}", number>. */
@@ -24,6 +30,7 @@ export function strfrySample(text, at = Date.now()) {
     at,
     connections: get('strfry_connections_current'),
     eventsIn: get('nostr_client_messages_total{verb="EVENT"}'),
+    accepted: get('strfry_write_events_total') + get('strfry_write_dups_total'),
     writeBusyUs: get('strfry_write_time_microseconds_total'),
     rejected: get('strfry_write_rejected_total'),
   };
@@ -35,6 +42,7 @@ export function nostrfySample(stats, at = Date.now()) {
     at,
     connections: stats?.connections?.active ?? 0,
     eventsIn: stats?.events?.received ?? 0,
+    accepted: (stats?.events?.accepted ?? 0) + (stats?.events?.duplicate ?? 0),
     rejected: stats?.events?.rejected ?? 0,
     queue: stats?.db_queue?.pending_msgs ?? 0,
     overloaded: stats?.db_overloaded ?? 0,
@@ -56,7 +64,8 @@ export function utilization(prev, cur, caps) {
   const parts = [];
   if (caps.maxConnections) parts.push(cur.connections / caps.maxConnections);
   if (caps.maxEventsPerSec) {
-    const d = cur.eventsIn - prev.eventsIn;
+    const counter = cur.accepted !== undefined && prev.accepted !== undefined ? 'accepted' : 'eventsIn';
+    const d = cur[counter] - prev[counter];
     if (d >= 0) parts.push(d / dt / caps.maxEventsPerSec);
   }
   if (cur.writeBusyUs !== undefined && prev.writeBusyUs !== undefined) {

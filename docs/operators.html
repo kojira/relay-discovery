@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>リレー運営者のみなさんへ：relay-discovery に参加するメリットとデメリット</title>
+<style>
+  :root { --fg:#1c2430; --dim:#5b6878; --line:#d9e0e8; --soft:#f4f7fa; --acc:#1f6feb; --ok:#1a7f37; --warn:#b35900; --bad:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); background:#fff; font:16px/1.85 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:40px 22px 80px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:20px; }
+  .status { display:inline-block; font-size:12px; font-weight:700; color:var(--warn); border:1px solid var(--warn); border-radius:4px; padding:1px 8px; }
+  h1 { font-size:28px; line-height:1.4; margin:12px 0 10px; }
+  .lead { color:var(--dim); margin:0; }
+  h2 { font-size:22px; margin:50px 0 12px; padding-top:6px; border-top:3px solid var(--fg); }
+  h3 { font-size:17px; margin:26px 0 6px; }
+  p { margin:10px 0; }
+  ul { padding-left:22px; } li { margin:5px 0; }
+  code { font:13.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace; background:var(--soft); border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0; }
+  .box { border-radius:10px; padding:6px 18px 10px; }
+  .box h3 { margin:12px 0 4px; font-size:16px; }
+  .box ul { margin:6px 0; padding-left:20px; }
+  .box li { font-size:15px; }
+  .good { background:#f4fbf6; border:1px solid #c6e6cf; } .good h3 { color:var(--ok); }
+  .bad { background:#fff7f7; border:1px solid #f3cccc; } .bad h3 { color:var(--bad); }
+  .note { border-left:4px solid var(--acc); background:#f0f6ff; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .warnbox { border-left:4px solid var(--warn); background:#fff6ec; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); font-weight:600; }
+  .wrap { overflow-x:auto; }
+  figure { margin:20px 0; } figure svg { width:100%; height:auto; display:block; }
+  figcaption { font-size:13px; color:var(--dim); text-align:center; margin-top:6px; }
+  .pick { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:14px 0; }
+  .pick div { border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+  .pick b { display:block; font-size:15px; margin-bottom:2px; }
+  .pick span { font-size:14px; color:var(--dim); }
+  dl { margin:10px 0; } dt { font-weight:700; margin-top:16px; } dd { margin:4px 0 0 0; }
+  footer { margin-top:56px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--dim); }
+  @media (max-width:640px) {
+    body { font-size:15px; } h1 { font-size:22px; }
+    .two, .pick { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <span class="status">ご案内・意見募集中（2026年12月）</span>
+  <h1>リレー運営者のみなさんへ<br>relay-discovery に参加するメリットとデメリット</h1>
+  <p class="lead">kojira のリレー（r.kojira.io・x.kojira.io・n.kojira.io）で試している仕組みに、ほかのリレーにも加わってもらえないか考えています。参加するかどうかを判断してもらうために、良いところも悪いところも、分かっている範囲で書きました。</p>
+</header>
+
+<h2>まず、何に参加するのか</h2>
+<p>参加のしかたは2段階あります。<b>1だけ</b>でも参加できます。2は、1をしているリレーどうしで、互いに了解したときだけ始まります。</p>
+
+<div class="pick">
+  <div><b>0. 何もしない</b><span>今までどおり。どちらにも参加しなくても、困ることはありません。</span></div>
+  <div><b>1. 自己申告を出す</b><span>自分のリレーの今の状態と方針を、5分ごとに Nostr のイベントで知らせる。</span></div>
+  <div><b>2. クラスタに入る</b><span>互いに了解したリレーどうしで、<code>jp-cluster</code> の印が付いた投稿だけを取り込み合う。</span></div>
+</div>
+
+<figure>
+<svg viewBox="0 0 800 300" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif" role="img" aria-label="自己申告とクラスタの関係">
+  <rect x="0" y="0" width="800" height="300" rx="12" fill="#f8fafc"/>
+  <!-- relays -->
+  <g font-size="17" text-anchor="middle">
+    <rect x="60" y="40" width="190" height="64" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/>
+    <text x="155" y="70" font-weight="700">あなたのリレー</text>
+    <text x="155" y="92" font-size="13" fill="#5b6878">方針と負荷を申告</text>
+    <rect x="550" y="40" width="190" height="64" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/>
+    <text x="645" y="70" font-weight="700">相手のリレー</text>
+    <text x="645" y="92" font-size="13" fill="#5b6878">方針と負荷を申告</text>
+  </g>
+  <!-- cluster arrows -->
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+        <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker></defs>
+  <path d="M545,62 L258,62" stroke="#1a7f37" stroke-width="3" fill="none" marker-end="url(#a)"/>
+  <path d="M255,86 L542,86" stroke="#1a7f37" stroke-width="3" fill="none" marker-end="url(#a)"/>
+  <text x="400" y="52" font-size="14" text-anchor="middle" fill="#1a7f37">2. 印付きの投稿だけ、自分で取りに行く</text>
+  <!-- app -->
+  <rect x="300" y="200" width="200" height="64" rx="10" fill="#fff" stroke="#1f6feb" stroke-width="2"/>
+  <text x="400" y="229" font-size="17" font-weight="700" text-anchor="middle">アプリ</text>
+  <text x="400" y="251" font-size="13" fill="#5b6878" text-anchor="middle">申告を読んで送り先を選ぶ</text>
+  <path d="M155,108 L320,196" stroke="#1f6feb" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#b)"/>
+  <path d="M645,108 L480,196" stroke="#1f6feb" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#b)"/>
+  <text x="170" y="170" font-size="14" fill="#1f6feb">1. 申告</text>
+  <text x="630" y="170" font-size="14" fill="#1f6feb" text-anchor="end">1. 申告</text>
+</svg>
+<figcaption>1の自己申告は、アプリが送り先を選ぶための材料。2のクラスタは、了解したリレーどうしの取り込み合い。</figcaption>
+</figure>
+
+<h2>1. 自己申告を出す</h2>
+<p>リレーが自分の状態を、NIP-66 の kind 30166 イベントで5分ごとに出します。中身は次の4つです。</p>
+<div class="wrap"><table>
+<tr><th>項目</th><th>例</th><th>意味</th></tr>
+<tr><td>負荷</td><td><code>load 15</code></td><td>今どれくらい混んでいるか（0〜100、5刻み）。80以上は「新しい通信は控えてほしい」。</td></tr>
+<tr><td>上限</td><td><code>limit pubkey 300 180</code></td><td>かけている投稿数の上限。アプリはこれを超えないように送れる。</td></tr>
+<tr><td>受ける用途・断る用途</td><td><code>U social</code>・<code>U !bulk</code></td><td>普通の投稿（social）、DM（dm）、WebRTC の取り次ぎ（signaling）、機械が大量に書く通信（bulk）のどれを受けるか。<code>!</code> を付けると「断る」。</td></tr>
+<tr><td>受ける国</td><td><code>accept-country JP</code></td><td>どの国からの接続を受けるか。書かなければ「どこからでも」。</td></tr>
+</table></div>
+<p>署名には、運営者の鍵ではなく、<b>リレー専用の鍵</b>（NIP-11 の <code>self</code>）を使います。アプリは NIP-11 の <code>self</code> と照らして、本当にそのリレーが出した申告かを確かめます。</p>
+
+<div class="two">
+  <div class="box good">
+    <h3>メリット</h3>
+    <ul>
+      <li><b>来てほしくない通信を断れる。</b>たとえば <code>U !signaling</code> と書けば、この仕組みを使うアプリは、WebRTC の取り次ぎをあなたのリレーに送りません。</li>
+      <li><b>混んでいるときに新しい通信が減る。</b><code>load</code> が80を超えると、アプリは別のリレーを選びます。</li>
+      <li><b>上限を先に伝えられる。</b>アプリが上限を守って送るので、自動 BAN や「rate-limited」の応答が減ります。</li>
+      <li><b>受け入れたい通信を呼び込める。</b>空いているリレーには、アプリが自然に寄ってきます。特定の大きなリレーに通信が集まりすぎるのを和らげます。</li>
+      <li><b>運営者の鍵をサーバーに置かなくてよい。</b>リレー専用の鍵なので、漏れても鍵を替えれば済みます。</li>
+      <li><b>中心になる管理者はいない。</b>申告は自分で出し、自分で止められます。kojira や誰かの許可は要りません。</li>
+    </ul>
+  </div>
+  <div class="box bad">
+    <h3>デメリット・注意</h3>
+    <ul>
+      <li><b>守るのは、この仕組みを使うアプリだけ。</b>行儀の悪いアプリやスパムは、申告を見ずに送ってきます。今の BAN や上限は、これまでどおり必要です。</li>
+      <li><b>リレーの様子が少し外から見える。</b>負荷は5刻みに丸めますが、「今混んでいる」ことは分かります。</li>
+      <li><b>「受ける」と書いた用途の通信は増えうる。</b>空いていると申告すれば、そのぶん選ばれやすくなります。</li>
+      <li><b>常駐するプログラムが1つ増える。</b>Node.js で動く小さなプログラムです（メモリ70〜100MB程度）。</li>
+      <li><b>仕様はまだ下書き。</b>NIP として認められるまでに、タグの名前などが変わるかもしれません。そのときは更新が要ります。</li>
+      <li><b>今のところ、これを読むアプリはまだ少ない。</b>効き目が出るのは、使うアプリが増えてからです。</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. クラスタ（jp-cluster）に入る</h2>
+<p>互いに了解したリレーどうしで、投稿者が <code>["C", "jp-cluster"]</code> の印を付けた投稿だけを取り込み合います。こうすると、スマホは数台のリレーにつなぐだけで、クラスタ全体の投稿を読み書きできます。</p>
+<ul>
+  <li><b>入るには、互いの了解が要ります。</b>あなたの申告に相手の名前を書き、相手の申告にもあなたの名前が書かれたときだけ、取り込みが始まります。片方だけが書いても、何も起きません。</li>
+  <li><b>取り込みは、受け取る側が自分で取りに行きます。</b>相手から押し込まれることはありません。</li>
+  <li><b>印のない投稿は、取り込みません。</b>今のように全部を転送し合う連携とは違い、投稿者が印を付けた投稿だけが対象です。</li>
+</ul>
+
+<div class="two">
+  <div class="box good">
+    <h3>メリット</h3>
+    <ul>
+      <li><b>利用者が、少ない接続で多くの投稿に届く。</b>あなたのリレーにつないでいる人に、相手のリレーへの投稿も見えるようになります。</li>
+      <li><b>止まっても、投稿が残る。</b>どこかのリレーが止まっても、印付きの投稿はほかのメンバーに残っています。</li>
+      <li><b>方針は自分で決められる。</b>取り込む投稿にも、自分の BAN リスト・投稿数の上限・大きさの上限をそのまま当てます。相手の方針に合わせる必要はありません。</li>
+      <li><b>BAN リストは共有しません。</b>誰かの誤 BAN が、あなたのリレーに広がることはありません。</li>
+      <li><b>取り込む量に上限をかけられる。</b>使い捨ての鍵を大量に使ったスパムでも、クラスタ全体の上限（たとえば1秒1件）で止まります。</li>
+      <li><b>守られた投稿はコピーしません。</b>NIP-70 の <code>-</code> 付きの投稿は、取り込みません。期限（NIP-40）と削除依頼（NIP-09）にも従います。</li>
+      <li><b>いつでも抜けられる。</b>申告から相手の名前を消せば、取り込みは止まります。</li>
+    </ul>
+  </div>
+  <div class="box bad">
+    <h3>デメリット・注意</h3>
+    <ul>
+      <li><b>ディスクと通信が増える。</b>クラスタ全体の印付きの投稿を、自分のリレーにも保存します。</li>
+      <li><b>相手のリレーを通ったスパムが来うる。</b>相手が受け付けた投稿は、あなたのリレーの検査（BAN・上限）にかかります。最初の数日は、相手の BAN が効いていない分が来るかもしれません。</li>
+      <li><b>あなたの接続元の制限は効かない。</b>たとえば「日本からの接続だけ」にしていても、海外から相手のリレーに書かれた印付きの投稿は、相手経由で入ってきます。量は上の上限で抑えます。</li>
+      <li><b>あなたが BAN した人の投稿も、相手には残る。</b>BAN を共有しないためです。あなたのリレーには入りませんが、クラスタから消えるわけではありません。</li>
+      <li><b>載せた投稿の責任。</b>取り込んだ投稿も、あなたのリレーから配られます。各国の法律や利用規約の扱いは、自分のリレーの投稿と同じです。</li>
+      <li><b>今は strfry だけ。</b>取り込みの仕組みは、strfry の router と sync で作っています。ほかのリレーソフトでは、まだ使えません。</li>
+      <li><b>常駐するプロセスがさらに2つ増える。</b>クラスタ用の strfry router と、相手を確かめて router の設定を書く小さなプログラムです。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="warnbox">
+  <b>今の段階</b>：kojira の3台（r・x・n）で、2026-12-07 から自己申告を出しています（1）。クラスタ（2）は、まだ本番では動かしていません。r と x で試したあとに、ほかの運営者のみなさんに声をかける予定です。
+</div>
+
+<h2>参加すると、何が変わり、何が変わらないか</h2>
+<div class="wrap"><table>
+<tr><th></th><th>1. 自己申告</th><th>2. クラスタ</th></tr>
+<tr><td>リレーの設定</td><td>NIP-11 に <code>self</code> を1行足す。strfry は設定を自動で読み直すので、再起動は要らない。</td><td>変えない。</td></tr>
+<tr><td>増えるプロセス</td><td>申告を出すプログラム（Node.js）1つ。</td><td>クラスタ用の strfry router と、その設定を書くプログラム、の2つ。</td></tr>
+<tr><td>今の BAN・上限・連携</td><td>そのまま。</td><td>そのまま。今の連携（router や stream）には手を入れず、別のプロセスとして足す。</td></tr>
+<tr><td>鍵</td><td>リレー専用の鍵を1つ作る。秘密鍵はそのサーバーの中だけに置く。</td><td>同じ鍵を使う。</td></tr>
+<tr><td>やめ方</td><td>プログラムを止める。<code>self</code> の行は残しても害はない。</td><td>申告から相手の名前を消すか、プログラムを止める。</td></tr>
+</table></div>
+
+<h2>よくありそうな質問</h2>
+<dl>
+  <dt>kojira や誰かが、私のリレーを操作できるようになりますか？</dt>
+  <dd>なりません。申告もクラスタも、自分のサーバーの中のプログラムが自分の鍵で行います。外から設定を変える仕組みはありません。</dd>
+  <dt>相手が勝手に私をクラスタに入れられますか？</dt>
+  <dd>できません。あなたが相手の名前を申告に書かない限り、取り込みは始まりません。相手から押し込まれることもありません。</dd>
+  <dt>クラスタに入ると、全部の投稿がコピーされますか？</dt>
+  <dd>いいえ。投稿者が <code>jp-cluster</code> の印を付けた投稿だけです。印のない投稿、NIP-70 で守られた投稿は、コピーしません。</dd>
+  <dt>申告の内容が間違っていたらどうなりますか？</dt>
+  <dd>申告は「運営者の言い分」として扱います。監視サイトやアプリが、実際の動きと比べることを想定しています。申告がなくても、アプリは今までどおり動く決まりです。</dd>
+  <dt>どれくらいの手間ですか？</dt>
+  <dd>1は、鍵を作り、設定に1行足し、プログラムを常駐させるだけです。kojira のリレーでは、3台で1時間ほどでした。手順と設定の例は、こちらで用意します。</dd>
+</dl>
+
+<div class="note">
+  興味があれば、kojira に声をかけてください。「1だけ」「まずは様子を見たい」でも大丈夫です。気になる点や、ここに書いていない心配があれば、それも教えてください。
+</div>
+
+<footer>
+  relay-discovery（設計案）・2026年12月・kojira<br>
+  仕様の下書き：NIP-66 の追記（自己申告）と、新しい NIP（リレークラスタ）。
+</footer>
+
+</main>
+</body>
+</html>

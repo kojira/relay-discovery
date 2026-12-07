@@ -20,6 +20,15 @@ events, so that a phone can stay on three of them.
 The library (`src/index.js`) has the same pieces for clients: building and
 verifying reports, and `chooseRelays()` for picking relays per context.
 
+## Quick start
+
+```sh
+git clone https://github.com/kojira/relay-discovery && cd relay-discovery && npm ci --omit=dev
+node bin/setup.js
+```
+
+`rd-setup` asks a few questions (relay URL, strfry or nostrfy, countries, uses to refuse, cluster), creates the relay key, the config and systemd / launchd service files, and prints the one line to add to NIP-11. It does not edit the relay's files or start anything.
+
 ## Running on a strfry relay
 
 1. Give the relay its own key, and put the public key in `relay.info.self` in `strfry.conf`. Clients ignore reports whose signer is not the NIP-11 `self`.

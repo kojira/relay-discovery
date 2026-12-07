@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderRouterConfig, decide, AuthorLimiter } from '../src/strfry.js';
+import { renderRouterConfig, decide, AuthorLimiter, TotalLimiter } from '../src/strfry.js';
 
 test('renderRouterConfig writes one down stream per cluster with peers', () => {
   const cfg = renderRouterConfig({
@@ -59,4 +59,20 @@ test('AuthorLimiter counts by author in a sliding window', () => {
   assert.equal(l.hit('a', 2), true);
   assert.equal(l.hit('b', 2), false);
   assert.equal(l.hit('a', 20), false, 'old hits expire');
+});
+
+test('total limit bounds events across many authors', () => {
+  const t = new TotalLimiter(1, 5);
+  let passed = 0;
+  for (let i = 0; i < 20; i++) if (!t.hit(1000)) passed++;
+  assert.equal(passed, 5);
+  assert.equal(t.hit(1002), false); // refilled 2
+  assert.equal(t.hit(1002), false);
+  assert.equal(t.hit(1002), true);
+});
+
+test('decide rejects when the cluster total is exceeded', () => {
+  const req = { type: 'new', sourceType: 'Stream', event: { id: 'x', pubkey: 'p', kind: 1, tags: [['C', 'k']], content: '' } };
+  const ctx = { cluster: 'k', peers: null, isBanned: () => false, overLimit: () => false, overTotal: () => true };
+  assert.equal(decide(req, ctx).msg, 'rate-limited: cluster total');
 });

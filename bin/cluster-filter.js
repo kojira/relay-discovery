@@ -4,13 +4,14 @@
 //
 //   rd-cluster-filter --cluster <name> [--config <config.json>]
 //
-// config.filter: { banlistFile?, authorLimit?: {events, seconds}, maxEventBytes?, maxTags? }
+// config.filter: { banlistFile?, authorLimit?: {events, seconds}, totalLimit?: {perSec, burst},
+//                  maxEventBytes?, maxTags? }
 //   banlistFile: one hex pubkey per line (# comments allowed); re-read on change
 //   peers are the router's urls, which cluster-agent writes from mutual peers
 
 import { createInterface } from 'node:readline';
 import { readFileSync, statSync } from 'node:fs';
-import { decide, AuthorLimiter } from '../src/strfry.js';
+import { decide, AuthorLimiter, TotalLimiter } from '../src/strfry.js';
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -23,6 +24,7 @@ const cfgPath = opt('--config') ?? process.env.RD_CONFIG;
 const fcfg = cfgPath ? (JSON.parse(readFileSync(cfgPath, 'utf8')).filter ?? {}) : {};
 const limit = fcfg.authorLimit ?? { events: 300, seconds: 180 };
 const limiter = new AuthorLimiter(limit.events, limit.seconds);
+const total = fcfg.totalLimit ? new TotalLimiter(fcfg.totalLimit.perSec, fcfg.totalLimit.burst) : null;
 
 let banned = new Set();
 let banMtime = 0;
@@ -51,6 +53,7 @@ rl.on('line', (line) => {
       peers: null,
       isBanned: (pk) => banned.has(pk),
       overLimit: (pk, now) => limiter.hit(pk, now),
+      overTotal: total ? () => total.hit(Date.now() / 1000) : undefined,
       maxEventBytes: fcfg.maxEventBytes ?? 131072,
       maxTags: fcfg.maxTags ?? 2000,
     });

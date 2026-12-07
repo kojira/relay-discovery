@@ -76,6 +76,8 @@ export function decide(req, ctx) {
   if (exp && Number(exp[1]) > 0 && Number(exp[1]) <= now) return { action: 'shadowReject', msg: 'blocked: expired' };
   if (ctx.isBanned(ev.pubkey)) return { action: 'shadowReject', msg: 'blocked: pubkey is banned' };
   if (ctx.overLimit(ev.pubkey, now)) return { action: 'shadowReject', msg: 'rate-limited: author' };
+  // all authors together: bounds spam spread over many throwaway keys
+  if (ctx.overTotal && ctx.overTotal(now)) return { action: 'shadowReject', msg: 'rate-limited: cluster total' };
   return { action: 'accept' };
 }
 
@@ -90,6 +92,25 @@ function normalize(u) {
 }
 
 /** Sliding-window counter per author. */
+/** Token bucket over all events of a cluster stream. */
+export class TotalLimiter {
+  constructor(perSec, burst) {
+    this.perSec = perSec;
+    this.burst = Math.max(1, burst ?? perSec * 10);
+    this.tokens = this.burst;
+    this.at = null;
+  }
+
+  /** Takes one token; true when none is left (over the limit). */
+  hit(now) {
+    if (this.at !== null) this.tokens = Math.min(this.burst, this.tokens + (now - this.at) * this.perSec);
+    this.at = now;
+    if (this.tokens < 1) return true;
+    this.tokens -= 1;
+    return false;
+  }
+}
+
 export class AuthorLimiter {
   constructor(events, seconds) {
     this.events = events;

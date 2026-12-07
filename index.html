@@ -178,6 +178,8 @@
 <h2>導入は簡単です</h2>
 <p>導入用のプログラム <code>rd-setup</code> を用意しています。いくつかの質問に答えるだけで、必要なものがそろいます。strfry と nostrfy に対応しています。</p>
 <pre><span class="c"># 取ってきて、質問に答えるだけ</span>
+git clone https://github.com/kojira/relay-discovery
+cd relay-discovery
 npm ci --omit=dev
 node bin/setup.js
 
@@ -231,7 +233,7 @@ Cluster to join (empty = none): jp-cluster
 </div>
 
 <footer>
-  relay-discovery（設計案）・2026年12月・kojira<br>
+  relay-discovery（設計案）・2026年12月・kojira・<a href="https://github.com/kojira/relay-discovery">github.com/kojira/relay-discovery</a>（MIT）<br>
   仕様の下書き：NIP-66 の追記（自己申告）と、新しい NIP（リレークラスタ）。
 </footer>
 

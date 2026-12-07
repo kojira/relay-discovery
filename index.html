@@ -33,6 +33,13 @@
   .wrap { overflow-x:auto; }
   figure { margin:20px 0; } figure svg { width:100%; height:auto; display:block; }
   figcaption { font-size:13px; color:var(--dim); text-align:center; margin-top:6px; }
+  .steps { list-style:none; padding:0; margin:16px 0; counter-reset:s; }
+  .steps li { position:relative; padding:10px 14px 10px 56px; border:1px solid var(--line); border-radius:8px; margin:10px 0; }
+  .steps li::before { counter-increment:s; content:counter(s); position:absolute; left:14px; top:11px; width:28px; height:28px; border-radius:50%; background:var(--ok); color:#fff; font-weight:700; text-align:center; line-height:28px; }
+  .steps li b { display:block; }
+  .steps li span { color:var(--dim); font-size:14.5px; }
+  pre { background:#0f1720; color:#dce6f2; border-radius:8px; padding:14px 16px; overflow-x:auto; font:13px/1.6 ui-monospace,"SF Mono",Menlo,monospace; }
+  pre .c { color:#7f93a8; }
   .pick { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:14px 0; }
   .pick div { border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
   .pick b { display:block; font-size:15px; margin-bottom:2px; }
@@ -168,6 +175,33 @@
   <b>今の段階</b>：kojira の3台（r・x・n）で、2026-12-07 から自己申告を出しています（1）。クラスタ（2）は、まだ本番では動かしていません。r と x で試したあとに、ほかの運営者のみなさんに声をかける予定です。
 </div>
 
+<h2>導入は簡単です</h2>
+<p>導入用のプログラム <code>rd-setup</code> を用意しています。いくつかの質問に答えるだけで、必要なものがそろいます。strfry と nostrfy に対応しています。</p>
+<pre><span class="c"># 取ってきて、質問に答えるだけ</span>
+npm ci --omit=dev
+node bin/setup.js
+
+Relay URL (wss://...): wss://relay.example.com
+Relay software (strfry / nostrfy) [strfry]:
+Accept connections only from these countries ...: JP
+Uses to refuse (social, dm, signaling, bulk; empty = accept all): bulk
+Cluster to join (empty = none): jp-cluster
+...</pre>
+<p>答え終わると、次のものができます。</p>
+<ul>
+  <li>リレー専用の鍵（そのサーバーの中だけに置く。もう一度実行しても、鍵は替わらない）</li>
+  <li>設定ファイル（あとから自由に書き換えられる。プログラムは再起動なしで読み直す）</li>
+  <li>常駐用のファイル（Linux の systemd 用と、macOS の launchd 用）</li>
+  <li>リレーの設定に足す1行（<code>self = "..."</code>）</li>
+</ul>
+<p><b>rd-setup は、リレーの設定を書き換えたり、プログラムを起動したりしません。</b>何をするかは、画面に出る手順を見て、運営者が自分で決められます。</p>
+<ol class="steps">
+  <li><b>リレーの設定に1行足す</b><span>表示された <code>self = "..."</code> を strfry.conf に足す。strfry は自動で読み直すので、再起動は要らない。</span></li>
+  <li><b>中身を確かめる</b><span><code>--dry-run</code> を付けて動かすと、出す申告を表示するだけで、どこにも出さない。</span></li>
+  <li><b>常駐させる</b><span>表示されたコマンドを2〜3行打つ。クラスタに入る場合も、同じ手順でクラスタ用のプロセスまで動く。</span></li>
+</ol>
+<p>kojira の3台では、手で入れて1時間ほどでした。rd-setup を使えば、1台10分ほどの見込みです（見込みであって、まだ他の方のリレーでは試していません）。手順で分からないところは、手伝います。</p>
+
 <h2>参加すると、何が変わり、何が変わらないか</h2>
 <div class="wrap"><table>
 <tr><th></th><th>1. 自己申告</th><th>2. クラスタ</th></tr>
@@ -189,7 +223,7 @@
   <dt>申告の内容が間違っていたらどうなりますか？</dt>
   <dd>申告は「運営者の言い分」として扱います。監視サイトやアプリが、実際の動きと比べることを想定しています。申告がなくても、アプリは今までどおり動く決まりです。</dd>
   <dt>どれくらいの手間ですか？</dt>
-  <dd>1は、鍵を作り、設定に1行足し、プログラムを常駐させるだけです。kojira のリレーでは、3台で1時間ほどでした。手順と設定の例は、こちらで用意します。</dd>
+  <dd>導入用のプログラム（rd-setup）で、鍵・設定・常駐用のファイルがまとめてできます。あとは、リレーの設定に1行足して、常駐させるだけです。上の「導入は簡単です」を見てください。</dd>
 </dl>
 
 <div class="note">

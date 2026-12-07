@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
+import { query, publish } from '../../src/net.js';
+const T = process.argv[2];
+const U = { r: 'ws://127.0.0.1:17781/', x: 'ws://127.0.0.1:17782/', f: 'ws://127.0.0.1:17783/' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let pass = 0, fail = 0;
+const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); c ? pass++ : fail++; };
+const has = async (u, id) => (await query([u], { ids: [id] })).length === 1;
+const ev = (content, tags = []) => finalizeEvent({ kind: 1, created_at: Math.floor(Date.now() / 1000), tags, content }, generateSecretKey());
+const waitFor = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(500); } return false; };
+
+ok(await waitFor(() => readFileSync(`${T}/r/cluster-router.conf`, 'utf8').includes(U.x), 40000), 'r cluster router config gets x as mutual peer');
+ok(readFileSync(`${T}/x/cluster-router.conf`, 'utf8').includes(U.r), 'x cluster router config gets r as mutual peer');
+await sleep(3000);
+
+const a = ev('tagged on x', [['C', 'kojira']]); await publish([U.x], a);
+ok(await waitFor(() => has(U.r, a.id)), 'C-tagged event written to x reaches r');
+const b = ev('untagged on x'); await publish([U.x], b);
+await sleep(4000);
+ok(!(await has(U.r, b.id)), 'untagged event on x does not reach r');
+const c = ev('on f'); await publish([U.f], c);
+ok(await waitFor(() => has(U.r, c.id)), 'existing federation still works: f -> r');
+ok(await waitFor(() => has(U.x, c.id)), 'existing stream still works: r -> x');
+const d = ev('tagged on r', [['C', 'kojira']]); await publish([U.r], d);
+ok(await waitFor(() => has(U.x, d.id)), 'C-tagged event written to r reaches x');
+const p = ev('protected on x', [['C', 'kojira'], ['-']]);
+await publish([U.x], p); await sleep(4000);
+ok(!(await has(U.r, p.id)), 'NIP-70 protected event is not copied to r (may be rejected on x already)');
+const log = readFileSync(`${T}/r/federation.log`, 'utf8');
+ok(!/cluster_/.test(log), 'federation router did not load cluster streams');
+console.log(`\n${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);

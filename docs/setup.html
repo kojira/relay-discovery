@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>導入の手順（relay-discovery）</title>
+<style>
+  :root { --fg:#1c2430; --dim:#5b6878; --line:#d9e0e8; --soft:#f4f7fa; --acc:#1f6feb; --ok:#1a7f37; --warn:#b35900; --bad:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); background:#fff; font:16px/1.85 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:34px 20px 70px; }
+  .status { display:inline-block; font-size:12px; font-weight:700; color:var(--warn); border:1px solid var(--warn); border-radius:4px; padding:1px 8px; }
+  h1 { font-size:26px; line-height:1.4; margin:10px 0 8px; }
+  .lead { color:var(--dim); margin:0; }
+  nav.toc { background:var(--soft); border-radius:8px; padding:12px 18px; margin:22px 0 6px; font-size:14px; }
+  nav.toc ol { margin:0; padding-left:20px; }
+  nav.toc a { color:var(--acc); text-decoration:none; }
+  h2 { font-size:21px; margin:46px 0 10px; padding-top:6px; border-top:3px solid var(--fg); }
+  h3 { font-size:17px; margin:26px 0 6px; }
+  p { margin:10px 0; } ul, ol { padding-left:22px; } li { margin:5px 0; }
+  code { font:13.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace; background:var(--soft); border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+  pre { background:#0f1720; color:#dce6f2; border-radius:8px; padding:14px 16px; overflow-x:auto; font:13px/1.6 ui-monospace,"SF Mono",Menlo,monospace; }
+  pre .c { color:#7f93a8; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .wrap { overflow-x:auto; }
+  .note { border-left:4px solid var(--acc); background:#f0f6ff; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .warnbox { border-left:4px solid var(--warn); background:#fff6ec; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .steps { list-style:none; padding:0; counter-reset:s; }
+  .steps > li { position:relative; padding:10px 14px 10px 54px; border:1px solid var(--line); border-radius:8px; margin:12px 0; }
+  .steps > li::before { counter-increment:s; content:counter(s); position:absolute; left:14px; top:12px; width:28px; height:28px; border-radius:50%; background:var(--fg); color:#fff; font-weight:700; text-align:center; line-height:28px; }
+  .steps > li > b { display:block; }
+  .check { color:var(--ok); font-weight:700; }
+  footer { margin-top:50px; padding-top:14px; border-top:1px solid var(--line); font-size:13px; color:var(--dim); }
+  footer a { color:var(--acc); }
+  code { word-break:normal; overflow-wrap:anywhere; }
+  @media (max-width:640px) {
+    body { font-size:15px; } h1 { font-size:22px; }
+    table.keys, table.keys tbody, table.keys tr, table.keys td { display:block; width:100%; }
+    table.keys tr:first-child { display:none; }
+    table.keys tr { border:1px solid var(--line); border-radius:8px; margin:10px 0; padding:6px 10px; }
+    table.keys td { border:0; padding:3px 0; }
+    table.keys td::before { content:attr(data-h); display:block; font-size:12px; color:var(--dim); }
+  }
+</style>
+</head>
+<body>
+<main>
+<span class="status">リレー運営者向け・2026年12月</span>
+<h1>導入の手順</h1>
+<p class="lead">あなたのリレーで自己申告を出し、運営者コンソールやクラスタで使えるようにするまでの手順です。strfry と nostrfy で確かめています。ほかのリレーソフトでも、NIP-11 に2つの値を書ければ使えます。</p>
+
+<nav class="toc"><ol>
+  <li><a href="#need">用意するもの</a></li>
+  <li><a href="#keys">2つの鍵</a></li>
+  <li><a href="#new">はじめて入れる</a></li>
+  <li><a href="#update">すでに入れている場合（更新）</a></li>
+  <li><a href="#verify">確かめる</a></li>
+  <li><a href="#cluster">クラスタに参加する</a></li>
+  <li><a href="#stop">止める・やめる</a></li>
+</ol></nav>
+
+<h2 id="need">1. 用意するもの</h2>
+<ul>
+  <li>リレーと同じ機械か、リレーに <code>wss://</code> でつなげる機械</li>
+  <li>Node.js 22 以上と git</li>
+  <li>リレーの NIP-11（リレー情報）を書き換えられること</li>
+  <li>あなたの Nostr の鍵（運営者の鍵）。秘密鍵はサーバーには置きません。公開鍵（hex）だけを使います</li>
+</ul>
+
+<h2 id="keys">2. 2つの鍵</h2>
+<p>この仕組みでは、役割の違う2つの鍵を使います。どちらも NIP-11 に公開鍵を書きます。</p>
+<div class="wrap"><table class="keys">
+<tr><th>NIP-11 の欄</th><th>だれの鍵</th><th>秘密鍵の置き場所</th><th>何に使う</th></tr>
+<tr><td data-h="NIP-11 の欄"><code>self</code></td><td data-h="だれの鍵">リレー自身の鍵（導入のときに新しく作る）</td><td data-h="秘密鍵の置き場所">リレーの機械（<code>self.key</code>、権限600）</td><td data-h="何に使う">自己申告に署名する。クライアントは、申告の署名が <code>self</code> と一致するかで本物か確かめる。</td></tr>
+<tr><td data-h="NIP-11 の欄"><code>pubkey</code></td><td data-h="だれの鍵">あなた（運営者）の鍵</td><td data-h="秘密鍵の置き場所">あなたの手元の署名アプリだけ</td><td data-h="何に使う">運営者コンソールのログイン、クラスタのポリシー作成と投票。自己申告にも <code>p</code> タグとして載り、あなたのリレーを1回の問い合わせで見つけられる。</td></tr>
+</table></div>
+<div class="note">運営者の秘密鍵は、サーバーにも、このサイトにも置きません。リレー自身の鍵が漏れたときは、作り直して <code>self</code> を書き換えれば、前の鍵の申告は無効になります。</div>
+
+<h2 id="new">3. はじめて入れる</h2>
+<ol class="steps">
+  <li><b>取ってきて準備する</b>
+<pre>git clone https://github.com/kojira/relay-discovery
+cd relay-discovery
+npm ci --omit=dev</pre></li>
+  <li><b>質問に答える</b>
+<pre>node bin/setup.js</pre>
+  <p>リレーの URL、リレーソフト（strfry / nostrfy）、受ける国、断る用途などを聞かれます。答えると、次のものが <code>~/.relay-discovery/</code> にできます。</p>
+  <ul>
+    <li><code>self.key</code>：リレー自身の鍵（もう一度実行しても替わりません）</li>
+    <li><code>config.json</code>：設定（あとから書き換えられます。再起動なしで読み直します）</li>
+    <li>常駐用のファイル：Linux の systemd 用と、macOS の launchd 用</li>
+  </ul>
+  <p>最後に、リレー自身の公開鍵が表示されます。次の手順で使います。</p></li>
+  <li><b>NIP-11 に2つの鍵を書く</b>
+  <p><b>strfry</b>：<code>strfry.conf</code> の <code>relay { info { … } }</code> に足します。strfry はファイルの変更を見て自動で読み直すので、<b>再起動は要りません</b>。</p>
+<pre>relay {
+    info {
+        <span class="c"># 運営者（あなた）の公開鍵（hex）</span>
+        pubkey = "&lt;あなたの公開鍵&gt;"
+        <span class="c"># リレー自身の公開鍵（setup が表示したもの）</span>
+        self = "&lt;リレーの公開鍵&gt;"
+    }
+}</pre>
+  <p><b>nostrfy</b>：<code>nostrfy.toml</code> の <code>[relay]</code> に <code>pubkey = "&lt;あなたの公開鍵&gt;"</code> を書き、nostrfy のプロセスに <code>SIGHUP</code> を送ると読み直します（<b>再起動は要りません</b>）。nostrfy の <code>self</code> は <code>relay.private_key</code> から作られるので、その秘密鍵を <code>self.key</code> に入れるか、<code>self.key</code> の秘密鍵を <code>relay.private_key</code> に入れて再起動します。</p>
+<pre>kill -HUP &lt;nostrfy の PID&gt;</pre>
+  <p><b>ほかのリレーソフト</b>：NIP-11 の文書に <code>"pubkey"</code> と <code>"self"</code> を出せれば使えます。</p>
+  <p>あなたの公開鍵（hex）が分からないときは、npub を変換してください（<code>node -e "console.log(require('nostr-tools/nip19').decode('npub1…').data)"</code>）。</p></li>
+  <li><b>中身を確かめる（どこにも出しません）</b>
+<pre>node bin/reporter.js ~/.relay-discovery/config.json --once --dry-run</pre>
+  <p>表示された申告に、<code>["p", "&lt;あなたの公開鍵&gt;"]</code> があり、警告が出ていなければ大丈夫です。</p></li>
+  <li><b>常駐させる</b>
+<pre><span class="c"># Linux（systemd）</span>
+cp ~/.relay-discovery/relay-discovery-reporter.service ~/.config/systemd/user/
+systemctl --user enable --now relay-discovery-reporter
+
+<span class="c"># macOS（launchd）</span>
+cp ~/.relay-discovery/io.relay-discovery.reporter.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.relay-discovery.reporter.plist</pre>
+  <p>5分ごとに、自己申告（kind 30166）と申告の間隔（kind 10166）を出します。</p></li>
+</ol>
+
+<h2 id="update">4. すでに入れている場合（更新）</h2>
+<p>前の版を入れている場合は、次の2つで新しい版になります。設定と鍵はそのまま使えます。</p>
+<ol class="steps">
+  <li><b>NIP-11 に運営者の <code>pubkey</code> があるか確かめる</b>
+<pre>curl -s -H 'Accept: application/nostr+json' https://&lt;あなたのリレー&gt;/ | grep -o '"pubkey":"[0-9a-f]*"'</pre>
+  <p>何も出なければ、<a href="#new">3 の手順3</a> のとおりに <code>pubkey</code> を足してください。<code>self</code> がすでにあれば、そちらはそのままで大丈夫です。</p></li>
+  <li><b>プログラムを新しくして、reporter を再起動する</b>
+<pre>cd relay-discovery
+git pull
+npm ci --omit=dev
+
+<span class="c"># Linux</span>
+systemctl --user restart relay-discovery-reporter
+<span class="c"># macOS（KeepAlive により自動で起動し直します）</span>
+launchctl kill TERM gui/$(id -u)/io.relay-discovery.reporter</pre>
+  <p>再起動するのは reporter だけです。リレー本体には触りません。</p></li>
+</ol>
+<div class="note">設定ファイルの出す先（<code>publishTo</code>）は、あなたが決めます。既定では、あなたのリレー自身とクラスタの相手だけです。ほかの公開リレーに出したい場合は、<code>config.json</code> に足してください。</div>
+
+<h2 id="verify">5. 確かめる</h2>
+<ul>
+  <li><a href="check/">自己申告の確認</a>で、確かめるリレーにあなたのリレーを入れます。カードが出て、負荷・用途・国が表示されれば、申告は届いています。</li>
+  <li><a href="console/">運営者コンソール</a>に、あなたの鍵でログインします（ブラウザ拡張、または Amber・nsec.app などのリモート署名）。「自分のリレー」に出れば、NIP-11 の <code>pubkey</code> と申告の <code>p</code> タグが合っています。</li>
+</ul>
+<div class="wrap"><table>
+<tr><th>こうなったら</th><th>原因と直し方</th></tr>
+<tr><td>確認ページに出ない</td><td>NIP-11 の <code>self</code> が、<code>self.key</code> の公開鍵と違う。reporter のログに警告が出ます。</td></tr>
+<tr><td>コンソールの「自分のリレー」に出ない</td><td>NIP-11 に <code>pubkey</code> がないか、ログインした鍵と違う。reporter が新しい版でない（<code>p</code> タグが付かない）。</td></tr>
+<tr><td>出す先のどれかが失敗する</td><td>相手のリレーが一時的に応えない。次の回（5分後）に出し直します。</td></tr>
+</table></div>
+
+<h2 id="cluster">6. クラスタに参加する</h2>
+<p>クラスタの仕組みは<a href="cluster.html">クラスタの仕組み</a>にあります。参加と承認は、<a href="console/">運営者コンソール</a>で行います。</p>
+<ol class="steps">
+  <li><b>参加したいクラスタのポリシーを読む</b><span>コンソールの「クラスタ」で、参加条件（稼働率、国、言語、必須の NIP など）を確かめます。</span></li>
+  <li><b>申し込む</b><span><code>config.json</code> の <code>clusters</code> に、クラスタ名を足します。reporter が申告に <code>["C", "&lt;クラスタ名&gt;"]</code> を付けるので、コンソールの「申し込み」に出ます。</span></li>
+  <li><b>投票を待つ</b><span>今のメンバーの運営者が加入を提案し、期間内に運営者の過半数が賛成すれば、メンバーになります。1人の運営者は、リレーを何台持っていても1票です。</span></li>
+</ol>
+<div class="warnbox">投票の結果で取り込みの相手を自動で変える部分と、strfry 以外のリレー向けの取り込み（cluster-writer）は、いま作っているところです。できたら、この手順に足します。</div>
+
+<h2 id="stop">7. 止める・やめる</h2>
+<pre><span class="c"># Linux</span>
+systemctl --user disable --now relay-discovery-reporter
+<span class="c"># macOS</span>
+launchctl bootout gui/$(id -u)/io.relay-discovery.reporter</pre>
+<p>NIP-11 の <code>self</code> と <code>pubkey</code> は、残しておいても害はありません。止めると、10分ほどで申告が古くなり、クライアントはあなたのリレーを申告なしとして扱います。</p>
+
+<footer>
+  relay-discovery ・ <a href="./">運営者向けの案内</a> ・ <a href="cluster.html">クラスタの仕組み</a> ・ <a href="check/">自己申告の確認</a> ・ <a href="console/">運営者コンソール</a> ・ <a href="https://github.com/kojira/relay-discovery">github.com/kojira/relay-discovery</a>
+</footer>
+</main>
+</body>
+</html>

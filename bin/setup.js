@@ -168,6 +168,12 @@ ${software === 'nostrfy'
 
        self = "${pk}"`}
 
+   Also set the operator's public key (yours, hex) in NIP-11, so that the operator console and
+   clusters can find your relays and count your vote:
+${software === 'nostrfy'
+    ? `       nostrfy.toml:  [relay] pubkey = "<your hex pubkey>"   then: kill -HUP <nostrfy pid> (no restart)`
+    : `       strfry.conf:   relay { info { pubkey = "<your hex pubkey>" } }   (re-read automatically)`}
+
 2. Check that the report looks right (prints, does not publish):
      node ${join(RD, 'bin/reporter.js')} ${cfgFile} --once --dry-run
 

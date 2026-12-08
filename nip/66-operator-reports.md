@@ -13,6 +13,7 @@ Operator reports may use every tag defined above, and these additional tags:
 - `load` - Current utilization, as an integer from `0` to `100`. It is the operator's estimate of how close the relay is to its limits. Relays SHOULD compute it over a window of at least five minutes, so that a short spike does not move it. A value of `80` or more means that the relay does not want new traffic.
 - `limit` - A rate limit enforced by the relay: `["limit", <scope>, <events>, <seconds>]`. `scope` is one of `pubkey` (per author), `source` (per connecting address) or `ephemeral` (all ephemeral events together). A client that keeps under these limits will not be rate-limited.
 - `U` - A use the operator accepts, or refuses when prefixed with `!`. See below. Repeated for each use.
+- `p` - The operator's pubkey, the same as the `pubkey` field of the relay's NIP-11 document. It lets a client find every relay an operator runs with one filter (`{"kinds": [30166], "#p": [<operator>]}`). Clients MUST check it against NIP-11 before treating the relay as the operator's, since the relay key alone signs the report.
 - `accept-country` - An [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code of a country from which the relay accepts connections. Repeated for each country. If absent, the relay accepts connections from anywhere.
 
 Values SHOULD be rounded (for example `load` to multiples of 5), so that the report does not hand an attacker a precise measure of the relay's state.

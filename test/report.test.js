@@ -80,3 +80,11 @@ test('parseReport still reads the old cluster tag', () => {
   const r = parseReport({ kind: 30166, pubkey: 'p', created_at: 1, content: '', tags: [['d', 'wss://a/'], ['cluster', 'jp'], ['peer', 'jp', 'wss://b/']] });
   assert.deepEqual([...r.clusters.get('jp')], ['wss://b/']);
 });
+
+test('operator p tag round-trips and is validated', () => {
+  const op = 'b'.repeat(64);
+  const tags = buildReportTags({ url: 'wss://a/', operator: op });
+  assert.deepEqual(tags.find((t) => t[0] === 'p'), ['p', op]);
+  assert.equal(parseReport({ kind: 30166, pubkey: 'x', created_at: 1, content: '', tags }).operator, op);
+  assert.throws(() => buildReportTags({ url: 'wss://a/', operator: 'npub1xyz' }));
+});

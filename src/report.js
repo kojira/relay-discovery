@@ -34,6 +34,8 @@ export function roundTo(value, step) {
  * @param {{scope:string,events:number,seconds:number}[]} [r.limits]
  * @param {{accept?:string[],refuse?:string[]}} [r.uses]
  * @param {string[]} [r.acceptCountries]
+ * @param {string} [r.operator] hex pubkey of the operator (NIP-11 `pubkey`), published as `p` so that
+ *   clients can find an operator's relays with one `#p` filter
  * @param {string[]} [r.languages] ISO 639-1 codes of the languages the relay serves (NIP-66 `l`)
  * @param {number[]} [r.nips]
  * @param {{name:string,peers:string[]}[]} [r.clusters]
@@ -41,6 +43,10 @@ export function roundTo(value, step) {
  */
 export function buildReportTags(r) {
   const tags = [['d', normalizeRelayUrl(r.url)]];
+  if (r.operator) {
+    if (!/^[0-9a-f]{64}$/.test(r.operator)) throw new Error(`operator must be a hex pubkey: ${r.operator}`);
+    tags.push(['p', r.operator]);
+  }
   for (const n of r.nips ?? []) tags.push(['N', String(n)]);
   if (r.load !== undefined && r.load !== null) {
     const load = Math.min(100, Math.max(0, roundTo(r.load, r.loadStep ?? 5)));
@@ -94,7 +100,7 @@ export function signAnnouncement(frequencySec, secretKey, createdAt = Math.floor
 export function parseReport(event) {
   const out = {
     url: null, pubkey: event.pubkey, createdAt: event.created_at, load: null, limits: [],
-    uses: { accept: [], refuse: [] }, acceptCountries: [], nips: [], languages: [], clusters: new Map(),
+    operator: null, uses: { accept: [], refuse: [] }, acceptCountries: [], nips: [], languages: [], clusters: new Map(),
   };
   for (const t of event.tags) {
     const [name, a, b, c] = t;
@@ -112,6 +118,8 @@ export function parseReport(event) {
       if (USES.includes(u)) (refuse ? out.uses.refuse : out.uses.accept).push(u);
     } else if (name === 'accept-country' && /^[A-Z]{2}$/.test(a ?? '')) {
       out.acceptCountries.push(a);
+    } else if (name === 'p' && /^[0-9a-f]{64}$/.test(a ?? '') && !out.operator) {
+      out.operator = a; // claimed; check against NIP-11 pubkey before trusting
     } else if (name === 'l' && a && (!b || b === 'ISO-639-1')) {
       out.languages.push(a);
     } else if (name === 'N' && a) {

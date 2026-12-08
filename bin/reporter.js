@@ -23,10 +23,16 @@ const { sk, pk } = loadSecretKey(cfg);
 const sampleEveryMs = (cfg.load?.sampleEverySec ?? 15) * 1000;
 const window = new LoadWindow(cfg.load?.caps ?? {}, { windowMs: (cfg.load?.windowSec ?? 300) * 1000 });
 
+let operator = null; // NIP-11 pubkey, published as `p`
+
 async function checkSelf() {
   try {
     const doc = await fetchNip11(cfg.relayUrl);
     if (doc?.self !== pk) log(`WARN: NIP-11 self of ${cfg.relayUrl} is ${doc?.self ?? '(none)'}, not ${pk}. Clients will ignore these reports.`);
+    const op = typeof doc?.pubkey === 'string' ? doc.pubkey.toLowerCase() : null;
+    const next = op && /^[0-9a-f]{64}$/.test(op) ? op : null;
+    if (next !== operator) log(next ? `operator (NIP-11 pubkey): ${next}` : 'NIP-11 has no operator pubkey; reports carry no p tag');
+    operator = next;
   } catch (e) {
     log(`WARN: cannot read NIP-11 of ${cfg.relayUrl}: ${e.message}`);
   }
@@ -40,6 +46,7 @@ async function sample() {
 function currentReport() {
   return {
     url: cfg.relayUrl,
+    operator,
     load: window.load(),
     limits: cfg.limits ?? [],
     uses: cfg.uses ?? {},
@@ -53,6 +60,7 @@ function currentReport() {
 async function report() {
   // re-read the config so that uses, limits and peers apply without a restart
   try { cfg = loadConfig(cfgPath); } catch (e) { log(`config not reloaded: ${e.message}`); }
+  await checkSelf(); // NIP-11 may have changed (e.g. operator pubkey added)
   const events = [signReport(currentReport(), sk), signAnnouncement(cfg.frequency, sk)];
   if (dryRun) {
     for (const e of events) console.log(JSON.stringify(e));

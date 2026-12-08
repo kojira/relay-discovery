@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クラスタの仕組み（relay-discovery）</title>
+<style>
+  :root { --fg:#1c2430; --dim:#5b6878; --line:#d9e0e8; --soft:#f4f7fa; --acc:#1f6feb; --ok:#1a7f37; --warn:#b35900; --bad:#c62828; --pur:#7a3fc4; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); background:#fff; font:16px/1.85 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:34px 20px 70px; }
+  .status { display:inline-block; font-size:12px; font-weight:700; color:var(--warn); border:1px solid var(--warn); border-radius:4px; padding:1px 8px; }
+  h1 { font-size:26px; line-height:1.4; margin:10px 0 8px; }
+  .lead { color:var(--dim); margin:0; }
+  h2 { font-size:21px; margin:46px 0 10px; padding-top:6px; border-top:3px solid var(--fg); }
+  h3 { font-size:17px; margin:24px 0 6px; }
+  p { margin:10px 0; } ul, ol { padding-left:22px; } li { margin:5px 0; }
+  code { font:13.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace; background:var(--soft); border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+  pre { background:#0f1720; color:#dce6f2; border-radius:8px; padding:14px 16px; overflow-x:auto; font:13px/1.6 ui-monospace,"SF Mono",Menlo,monospace; }
+  figure { margin:18px 0; } figure svg { width:100%; height:auto; display:block; }
+  figcaption { font-size:13px; color:var(--dim); text-align:center; margin-top:6px; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .wrap { overflow-x:auto; }
+  .note { border-left:4px solid var(--acc); background:#f0f6ff; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .ask { border-left:4px solid var(--warn); background:#fff6ec; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:4px 16px 10px; }
+  .card h3 { margin-top:12px; }
+  .steps { list-style:none; padding:0; counter-reset:s; }
+  .steps li { position:relative; padding:10px 14px 10px 54px; border:1px solid var(--line); border-radius:8px; margin:10px 0; }
+  .steps li::before { counter-increment:s; content:counter(s); position:absolute; left:14px; top:11px; width:28px; height:28px; border-radius:50%; background:var(--fg); color:#fff; font-weight:700; text-align:center; line-height:28px; }
+  .steps li b { display:block; }
+  .steps li span { color:var(--dim); font-size:14.5px; }
+  @media (max-width:640px) { body { font-size:15px; } h1 { font-size:22px; } .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+<span class="status">リレー運営者向け・2026年12月</span>
+<h1>クラスタの仕組み<br>印付きの投稿を、リレーどうしでどう回すか</h1>
+<p class="lead">クラスタに入ると、あなたのリレーで何が動き、投稿がどう流れるのかを説明します。参加するかどうかの判断は、<a href="../">参加のメリットとデメリット</a>をご覧ください。</p>
+
+<h2>1. 全体の形</h2>
+<p>例として、4台のリレー A・B・C・D がクラスタ <code>jp-cluster</code> を作るとします。4台は、互いに相手として名前を書き合います。それぞれのリレーは、相手のリレーから <code>["C", "jp-cluster"]</code> の付いた投稿を<b>自分で取りに行きます</b>。押し込まれることはありません。</p>
+<figure>
+<svg viewBox="0 0 640 430" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif" role="img" aria-label="4台のリレーが互いに取り込み合う図">
+  <rect width="640" height="430" rx="14" fill="#f8fafc"/>
+  <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1a7f37"/></marker></defs>
+  <g stroke="#1a7f37" stroke-width="3">
+    <line x1="168" y1="96" x2="472" y2="96"/><line x1="168" y1="324" x2="472" y2="324"/>
+    <line x1="110" y1="128" x2="110" y2="292"/><line x1="530" y1="128" x2="530" y2="292"/>
+    <line x1="160" y1="124" x2="480" y2="296"/><line x1="480" y1="124" x2="160" y2="296"/>
+  </g>
+  <g font-size="22" text-anchor="middle" font-weight="700">
+    <rect x="40" y="56" width="140" height="76" rx="12" fill="#fff" stroke="#1c2430" stroke-width="2.5"/><text x="110" y="92">A</text><text x="110" y="118" font-size="15" font-weight="400" fill="#5b6878">strfry</text>
+    <rect x="460" y="56" width="140" height="76" rx="12" fill="#fff" stroke="#1c2430" stroke-width="2.5"/><text x="530" y="92">B</text><text x="530" y="118" font-size="15" font-weight="400" fill="#5b6878">strfry</text>
+    <rect x="40" y="288" width="140" height="76" rx="12" fill="#fff" stroke="#7a3fc4" stroke-width="2.5"/><text x="110" y="324">C</text><text x="110" y="350" font-size="15" font-weight="400" fill="#5b6878">strfry 以外</text>
+    <rect x="460" y="288" width="140" height="76" rx="12" fill="#fff" stroke="#7a3fc4" stroke-width="2.5"/><text x="530" y="324">D</text><text x="530" y="350" font-size="15" font-weight="400" fill="#5b6878">機械に入れない</text>
+  </g>
+  <rect x="230" y="22" width="180" height="26" rx="13" fill="#e6f4ea"/>
+  <text x="320" y="40" text-anchor="middle" font-size="15" fill="#1a7f37" font-weight="700">jp-cluster</text>
+  <text x="320" y="384" text-anchor="middle" font-size="14" fill="#5b6878">どの線も、両方向に取り込み合う</text>
+  <g font-size="14" fill="#5b6878">
+    <rect x="40" y="398" width="14" height="14" rx="3" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="62" y="410">自分の中で取り込む</text>
+    <rect x="360" y="398" width="14" height="14" rx="3" fill="#fff" stroke="#7a3fc4" stroke-width="2"/><text x="382" y="410">外から書き込んでもらう</text>
+  </g>
+</svg>
+<figcaption>図1　4台が互いに相手を書く。印付きの投稿だけが回る。</figcaption>
+</figure>
+
+<h2>2. 1件の投稿が広がるまで</h2>
+<p>たとえば、誰かが B に <code>["C", "jp-cluster"]</code> 付きの投稿を書いたとします。</p>
+<ol class="steps">
+  <li><b>B が保存する</b><span>いつもどおり、B の書き込みの判定（BAN、上限）を通って保存される。</span></li>
+  <li><b>A が B から取る</b><span>A のクラスタ用の取り込みが、B に「jp-cluster の印付きの新しい投稿」を頼んでいて、すぐ届く。A の検査（BAN、作者ごとの上限、全体の上限、大きさ）を通れば、A に保存。</span></li>
+  <li><b>C に書き込まれる</b><span>C 向けの「外から書き込む」プログラムが、A・B・D から印付きの投稿を受け取り、普通のクライアントと同じように C に送る。C のいつもの書き込みの判定を通れば保存。</span></li>
+  <li><b>D に書き込まれる</b><span>同じく、D 向けのプログラムが D に送る。</span></li>
+  <li><b>止まる</b><span>もう持っている投稿は保存されないので、それ以上は流れない。どのリレーも、1件を1回だけ保存する。</span></li>
+</ol>
+<div class="note">印の付いていない投稿は、一切流れません。投稿者が印を付けた投稿だけが対象です。</div>
+
+<h2>3. 取り込みの2つのやり方</h2>
+<div class="two">
+  <div class="card">
+    <h3>A. 自分の中で取り込む（strfry）</h3>
+    <ul>
+      <li>リレーと同じ機械で、クラスタ用の strfry router を動かす。</li>
+      <li>router は相手に <code>{"#C":["jp-cluster"]}</code> で頼み、届いた投稿を検査してから、自分の DB に書く。</li>
+      <li>取りこぼしは、1時間ごとの <code>strfry sync</code>（negentropy）で埋める。</li>
+      <li>相手の一覧は、cluster-agent が申告から決めて、router の設定に書く。再起動は要らない。</li>
+      <li>今動いている router や stream には触らない（別のプロセス）。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>B. 外から書き込む（どのリレーでも）<span style="font-size:12px;font-weight:700;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:2px">準備中</span></h3>
+    <ul>
+      <li>小さなプログラム（cluster-writer）が、相手から印付きの投稿を受け取る。リレーと別の機械で動かしてもよい。</li>
+      <li>検査（BAN、上限、大きさ）をしてから、対象のリレーに<b>普通のクライアントとして</b>送る。</li>
+      <li>対象のリレーは、いつもの書き込みの判定をそのままかける。リレー側の改造は要らない。</li>
+      <li>投稿には元の作者の署名が付いているので、<b>鍵は要らない</b>。</li>
+      <li>取りこぼしは、最後に受け取った時刻から読み直して埋める。送れなかった分は覚えておき、リレーが戻ってから送り直す。</li>
+      <li>strfry 以外のリレー（nostrfy など）や、リレーの機械に常駐させたくない場合に使う。</li>
+    </ul>
+  </div>
+</div>
+<figure>
+<svg viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif" role="img" aria-label="外から書き込むやり方の図">
+  <rect width="640" height="250" rx="14" fill="#f8fafc"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1f6feb"/></marker></defs>
+  <g font-size="18" text-anchor="middle">
+    <rect x="20" y="40" width="130" height="56" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="85" y="74">A</text>
+    <rect x="20" y="110" width="130" height="56" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="85" y="144">B</text>
+    <rect x="20" y="180" width="130" height="56" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="85" y="214">D</text>
+    <rect x="240" y="88" width="170" height="96" rx="12" fill="#f3ecfd" stroke="#7a3fc4" stroke-width="2.5"/>
+    <text x="325" y="124" font-weight="700">cluster-writer</text>
+    <text x="325" y="150" font-size="14" fill="#5b6878">どの機械でもよい</text>
+    <text x="325" y="170" font-size="14" fill="#5b6878">検査して送るだけ</text>
+    <rect x="500" y="108" width="120" height="56" rx="10" fill="#fff" stroke="#7a3fc4" stroke-width="2.5"/><text x="560" y="142" font-weight="700">C</text>
+  </g>
+  <g stroke="#1f6feb" stroke-width="2.5" fill="none">
+    <path d="M150,68 L236,118" marker-end="url(#a)"/><path d="M150,138 L236,138" marker-end="url(#a)"/><path d="M150,208 L236,160" marker-end="url(#a)"/>
+    <path d="M410,136 L496,136" marker-end="url(#a)"/>
+  </g>
+  <text x="193" y="36" font-size="13" fill="#1f6feb" text-anchor="middle">#C で受け取る</text>
+  <text x="453" y="126" font-size="13" fill="#1f6feb" text-anchor="middle">EVENT</text>
+</svg>
+<figcaption>図2　C への取り込み。cluster-writer が相手から受け取り、C に普通のクライアントとして送る。</figcaption>
+</figure>
+<p>B のやり方（cluster-writer）は、いま作っているところです。できるまでは、strfry のリレーだけが A のやり方で参加できます。</p>
+<p>反対向き（A・B・D が C から取る）は、C が <code>#C</code> での絞り込み（1文字タグの検索）に対応していれば、そのまま動きます。たいていのリレーは対応しています。</p>
+
+<h2>4. 申告に足すもの</h2>
+<p>各リレーは、自己申告に次のタグを足します（例は A）。rd-setup で「Cluster to join」と「Peer relay URLs」に答えると、自動で入ります。</p>
+<pre>["C", "jp-cluster"],
+["peer", "jp-cluster", "wss://b.example/"],
+["peer", "jp-cluster", "wss://c.example/"],
+["peer", "jp-cluster", "wss://d.example/"]</pre>
+<p>互いに相手を書いた組から、取り込みが始まります。片方だけが書いても何も起きません。<a href="../check/?targets=%23jp-cluster">確認ページ</a>で <code>#jp-cluster</code> を指定すると、線でつながったことを確かめられます。</p>
+
+<h2>5. 落ちたとき・やめるとき</h2>
+<ul>
+  <li><b>どれかが落ちた</b>：ほかのリレーは、つながり直すまで待つ。戻ったら、取りこぼしを埋める（A は sync、B は時刻からの読み直し）。</li>
+  <li><b>1台を外したい</b>：その相手の名前を、ほかのリレーの申告から消す。5分以内に取り込みが止まる。</li>
+  <li><b>全部やめる</b>：クラスタ用のプロセスを止める。今のリレー・連携には影響しない。</li>
+</ul>
+
+<h2>6. 新しく入るとき</h2>
+<ol class="steps">
+  <li><b>今のメンバーと話す</b><span>入りたいクラスタのメンバーの運営者に声をかけ、相手として書いてもらう約束をする。</span></li>
+  <li><b>自分の申告にクラスタを足す</b><span>rd-setup でクラスタ名と相手を答える。自己申告にタグが入り、取り込みのプログラムの設定もできる。</span></li>
+  <li><b>相手にも書いてもらう</b><span>相手が申告にあなたのリレーを足すと、5分以内に取り込みが始まる。</span></li>
+  <li><b>確認ページで確かめる</b><span>図に線が引かれれば完了。</span></li>
+</ol>
+<footer style="margin-top:50px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)">
+  relay-discovery ・ <a href="../">運営者向けの案内</a> ・ <a href="../check/">自己申告の確認</a> ・ <a href="https://github.com/kojira/relay-discovery">github.com/kojira/relay-discovery</a>
+</footer>
+</main>
+</body>
+</html>

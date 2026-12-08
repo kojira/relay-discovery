@@ -20,6 +20,10 @@ events, so that a phone can stay on three of them.
 The library (`src/index.js`) has the same pieces for clients: building and
 verifying reports, and `chooseRelays()` for picking relays per context.
 
+## Check reports in a browser
+
+https://kojira.github.io/relay-discovery/check/ reads operator reports from relays and verifies them against NIP-11 `self`, in the browser. Parameters: `?relays=wss://a,wss://b&targets=wss://c` (targets may be `#<cluster>`). Rebuild its bundle with `npm run build:check`.
+
 ## Quick start
 
 ```sh

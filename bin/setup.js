@@ -85,7 +85,8 @@ const cfg = {
   relayUrl,
   secretKeyFile: keyFile,
   frequency: 300,
-  publishTo: [relayUrl, 'wss://yabu.me', 'wss://nos.lol', ...peers],
+  // only the relay itself and its cluster peers by default; add others in config.json if wanted
+  publishTo: [relayUrl, ...peers],
   load: { source, caps: { maxEventsPerSec: maxEps }, sampleEverySec: 15, windowSec: 300 },
   limits: [],
   uses: { accept: USES.filter((u) => !refuse.includes(u)), refuse },

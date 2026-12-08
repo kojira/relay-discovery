@@ -2,8 +2,8 @@
   "relayUrl": "wss://relay.example.com",
   "secretKeyFile": "/etc/relay-discovery/self.key",
   "frequency": 300,
-  "publishTo": ["wss://relay.example.com", "wss://nos.lol", "wss://relay.damus.io"],
-  "readFrom": ["wss://relay.example.com", "wss://nos.lol"],
+  "publishTo": ["wss://relay.example.com"],
+  "readFrom": ["wss://relay.example.com"],
 
   "load": {
     "source": { "type": "strfry", "metricsUrl": "http://127.0.0.1:7777/metrics" },

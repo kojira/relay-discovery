@@ -169,7 +169,7 @@
 window.addEventListener('error', (e) => { const m = document.getElementById('loginmsg'); if (m) m.textContent = '読み込みに失敗しました。再読み込みしてください（' + (e.message || 'error') + '）'; });
 </script>
 <script type="module">
-import * as rd from './console.js?v=67c4fc2b41';
+import * as rd from './console.js?v=3a30ac7089';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const list = (s) => s.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
@@ -239,7 +239,7 @@ async function latestReports(urls) {
 }
 // Operator reports are replaceable, so relays keep only the newest: the joining age and uptime
 // have to come from the members' own measurements (cluster-agent, not yet running). Until then: unknown.
-async function firstSeen() { return null; }
+
 
 // ---------- my relays ----------
 async function loadRelays() {
@@ -308,15 +308,27 @@ async function loadCluster() {
   const docs = new Map(await Promise.all([...urls].map(async (u) => [u, await nip11(u)])));
   const opOf = (u) => (docs.get(u)?.pubkey ?? '').toLowerCase() || null;
   const reports = await latestReports([...urls]);
+  // decisions depend only on public votes (deterministic); requirement checks are shown to voters
+  const res = rd.replayMembership(policy, polls, resps, opOf);
+  // audits: monitor events about these relays, signed by a member's NIP-11 self key
+  const auditors = new Map(); // self key -> member url
+  for (const m of res.members) { const sf = (docs.get(m)?.self ?? '').toLowerCase(); if (/^[0-9a-f]{64}$/.test(sf)) auditors.set(sf, m); }
+  const auditEvs = auditors.size ? await rd.queryOnce(READ, { kinds: [rd.KIND_DISCOVERY], authors: [...auditors.keys()], '#d': [...urls] }) : [];
+  const auditsByUrl = new Map();
+  for (const e of auditEvs) {
+    const a = rd.parseAudit(e);
+    if (!a || auditors.get(a.monitor) === a.target) continue; // a relay's own report is not an audit
+    if (!a.uptime.size && !a.seenSince) continue;
+    (auditsByUrl.get(a.target) ?? auditsByUrl.set(a.target, []).get(a.target)).push(a);
+  }
+  const window = policy.minUptime?.window ?? policy.dropUptime?.window ?? 86400;
   const facts = new Map();
   for (const u of urls) {
     const r = reports.get(u)?.report;
     const d = docs.get(u);
-    const fs = await firstSeen(u);
-    facts.set(u, { report: r, nip11: d, firstSeen: fs, uptime: null });
+    const ag = rd.aggregateAudits(auditsByUrl.get(u) ?? [], { window });
+    facts.set(u, { report: r, nip11: d, firstSeen: ag.firstSeen, uptime: ag.uptime, audit: ag });
   }
-  // decisions depend only on public votes (deterministic); requirement checks are shown to voters
-  const res = rd.replayMembership(policy, polls, resps, opOf);
   current = { policy, res, facts, opOf, docs, polls, resps };
   renderCluster();
   $('clustermsg').textContent = '';
@@ -324,6 +336,11 @@ async function loadCluster() {
 $('loadcluster').onclick = () => { $('poladdr').value = $('polsel').value; loadCluster(); };
 
 const CHECK_JA = (n) => n.replace(/^min-age$/, '稼働実績').replace(/^min-uptime$/, '稼働率').replace(/^accept-country /, '国 ').replace(/^language /, '言語 ').replace(/^use /, '用途 ').replace(/^nip /, 'NIP-').replace(/^pubkey limit$/, '作者ごとの上限').replace(/^load$/, '負荷').replace(/^no auth required$/, '認証なしで読める').replace(/^operator pubkey$/, '運営者の pubkey');
+function auditLine(f) {
+  const a = f?.audit;
+  if (!a || !a.monitors) return '<div class="muted" style="font-size:11.5px">外からの測定：まだない</div>';
+  return `<div class="muted" style="font-size:11.5px">外からの測定：${a.monitors} 台が測定${a.uptime !== null ? `・稼働率 ${a.uptime.toFixed(1)}%` : '・期間がまだ足りない'}${a.firstSeen ? `・${Math.floor((Date.now() / 1000 - a.firstSeen) / 86400)} 日前から確認` : ''}</div>`;
+}
 function checksHtml(policy, f) {
   if (!f?.report) return '<span class="ng">自己申告なし</span>';
   return `<div class="checks">${rd.checkRequirements(policy, f).checks.map((c) => `<span class="${c.ok === true ? 'y' : c.ok === false ? 'n' : 'u'}" title="${esc(c.detail)}">${c.ok === true ? '✓' : c.ok === false ? '✗' : '?'} ${esc(CHECK_JA(c.name))}</span>`).join('')}</div>`;
@@ -357,7 +374,7 @@ function renderCluster() {
     const f = facts.get(u);
     const op = opOf(u);
     const pending = res.open.find((p) => p.relay === u && p.action === 'remove');
-    h += `<tr><td><b>${esc(host(u))}</b>${op === signer.pubkey ? ' <span class="chip">自分</span>' : ''}</td><td class="muted">${op ? esc(rd.npubEncode(op).slice(0, 12)) + '…' : '<span class="ng">pubkey なし</span>'}</td><td>${checksHtml(policy, f)}</td>
+    h += `<tr><td><b>${esc(host(u))}</b>${op === signer.pubkey ? ' <span class="chip">自分</span>' : ''}</td><td class="muted">${op ? esc(rd.npubEncode(op).slice(0, 12)) + '…' : '<span class="ng">pubkey なし</span>'}</td><td>${checksHtml(policy, f)}${auditLine(f)}</td>
       <td>${iAmMemberOp && !pending ? `<button class="ghost" data-propose="remove" data-relay="${esc(u)}">除名を提案</button>` : ''}</td></tr>`;
   }
   h += '</table></div>';
@@ -370,8 +387,8 @@ function renderCluster() {
     const need = Math.floor(p.voters / 2) + 1;
     h += `<div class="panel"><div class="row" style="justify-content:space-between"><b>${p.action === 'admit' ? '加入' : '除名'}：${esc(host(p.relay))}</b><span class="muted">あと ${Math.floor(left / 3600)}時間 ・ 提案 ${esc(rd.npubEncode(p.author).slice(0, 12))}…</span></div>
       <div class="row" style="margin:6px 0">賛成 <span class="bar"><i style="width:${Math.min(100, (p.yes / p.voters) * 100)}%"></i></span> ${p.yes} / ${p.voters}（可決に ${need}）　反対 ${p.no}</div>
-      ${p.action === 'admit' ? checksHtml(policy, facts.get(p.relay)) : ''}
-      <p class="muted" style="margin:6px 0 0">「?」は、まだ測れていない条件です。投票する人が判断してください。</p>
+      ${p.action === 'admit' ? checksHtml(policy, facts.get(p.relay)) + auditLine(facts.get(p.relay)) : ''}
+      <p class="muted" style="margin:6px 0 0">「?」は、まだ測れていない条件です（稼働率と稼働実績は、メンバーの測定が期間分たまると出ます）。</p>
       ${memberOps.has(signer.pubkey) ? `<div class="row" style="margin-top:8px"><button class="yes" data-vote="yes" data-poll="${esc(p.id)}">賛成</button><button class="no" data-vote="no" data-poll="${esc(p.id)}">反対</button><span class="muted">${mine ? `あなたの票：${mine === 'yes' ? '賛成' : '反対'}（期間中は変えられます）` : 'まだ投票していません'}</span></div>` : '<p class="muted">投票できるのは、メンバーの運営者だけです。</p>'}
     </div>`;
   }
@@ -379,14 +396,14 @@ function renderCluster() {
   const proposed = new Set(res.open.map((p) => p.relay));
   const applicants = [...facts.keys()].filter((u) => !res.members.includes(u) && facts.get(u).report?.clusters.has(policy.name));
   h += `<h2>申し込み（${applicants.length}）</h2>`;
-  h += '<p class="muted">自己申告に <code>["C", "' + esc(policy.name) + '"]</code> を付けたリレーです。✗ の条件がなければ、メンバーの運営者が加入を提案できます。「?」（稼働実績・稼働率）は、メンバーによる測定が始まるまで分かりません。</p>';
+  h += '<p class="muted">自己申告に <code>["C", "' + esc(policy.name) + '"]</code> を付けたリレーです。✗ の条件がなければ、メンバーの運営者が加入を提案できます。稼働率と稼働実績は、メンバーの auditor が外から測った値（メンバーごとの値の低いほうの中央値）です。</p>';
   if (applicants.length) {
     h += '<div class="panel"><table><tr><th>リレー</th><th>運営者</th><th>条件</th><th></th></tr>';
     for (const u of applicants) {
       const f = facts.get(u);
       const chk = rd.checkRequirements(policy, f);
       const blocked = chk.checks.some((c) => c.ok === false);
-      h += `<tr><td><b>${esc(host(u))}</b></td><td class="muted">${opOf(u) ? esc(rd.npubEncode(opOf(u)).slice(0, 12)) + '…' : '<span class="ng">pubkey なし</span>'}</td><td>${checksHtml(policy, f)}</td>
+      h += `<tr><td><b>${esc(host(u))}</b></td><td class="muted">${opOf(u) ? esc(rd.npubEncode(opOf(u)).slice(0, 12)) + '…' : '<span class="ng">pubkey なし</span>'}</td><td>${checksHtml(policy, f)}${auditLine(f)}</td>
         <td>${proposed.has(u) ? '<span class="muted">投票中</span>' : iAmMemberOp ? `<button data-propose="admit" data-relay="${esc(u)}" ${blocked ? 'disabled title="条件を満たしていません"' : ''}>加入を提案</button>` : ''}</td></tr>`;
     }
     h += '</table></div>';

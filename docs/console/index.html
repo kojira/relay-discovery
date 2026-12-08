@@ -53,9 +53,14 @@
   .adder input, .adder select { flex:1; }
   .adder button { padding:6px 12px; }
   .field { grid-column:1/-1; }
+  .f { margin-bottom:6px; }
+  table.cond { margin-top:6px; } table.cond td:first-child { color:var(--dim); width:40%; }
+  table.cond th { color:var(--fg); font-weight:700; font-size:13px; padding-top:10px; }
+  .f small { display:block; font-size:12px; color:var(--dim); line-height:1.5; margin-top:3px; }
+  .f small code { font-size:11.5px; }
   footer { margin-top:30px; font-size:12px; color:var(--dim); } footer a { color:var(--acc); }
   @media (max-width:640px) {
-    table, tbody, tr, td { display:block; } th { display:none; }
+    table, tbody, tr, td { display:block; } th { display:none; } table.cond th { display:block; } table.cond td:first-child { width:auto; }
     tr { border-bottom:1px solid var(--line); padding:6px 0; } td { border:0; padding:2px 0; }
   }
 </style>
@@ -109,29 +114,46 @@
 
   <div id="tab-policy" class="hidden">
     <div class="panel">
-      <p class="muted">ポリシーは、クラスタの参加条件と決め方です。あなたの鍵で署名して公開します。変えるときは、同じ名前で版を上げて出し直します。参加しているリレーは、新しい版に同意するまで前の版のままです。</p>
-      <div class="grid">
-        <div><label>名前（d）</label><input id="p-d" value="jp-cluster"></div>
-        <div><label>版</label><input id="p-version" type="number" value="1"></div>
-        <div><label>最大のリレー数</label><input id="p-max" type="number" value="10"></div>
-        <div><label>稼働実績（日）</label><input id="p-age" type="number" value="7"></div>
-        <div><label>稼働率（%）</label><input id="p-up" type="number" value="95"></div>
-        <div><label>稼働率を測る時間（時間）</label><input id="p-upwin" type="number" value="72"></div>
+      <p class="muted">ポリシーは、クラスタの<b>参加条件</b>と<b>決め方</b>です。あなたの鍵で署名して公開します。変えるときは、同じ名前で版を上げて出し直します。参加しているリレーは、新しい版に同意するまで前の版のままです。空欄の項目は「条件なし」になります。</p>
 
-        <div><label>作者ごとの上限の下限（件/60秒）</label><input id="p-pkl" type="number" value="30"></div>
-        <div><label>保存期間の下限（日）</label><input id="p-ret" type="number" value="30"></div>
-        <div><label>負荷の上限</label><input id="p-load" type="number" value="80"></div>
-        <div><label>外れる稼働率（%）</label><input id="p-dropup" type="number" value="90"></div>
-        <div><label>申告が止まったら外す（時間）</label><input id="p-silence" type="number" value="6"></div>
-        <div><label>投票の期間（日）</label><input id="p-vote" type="number" value="3"></div>
+      <h3>名前と目的</h3>
+      <div class="grid">
+        <div class="f"><label for="p-d">クラスタの名前</label><input id="p-d" placeholder="例：jp-cluster" autocapitalize="off"><small>英小文字・数字・ハイフン。投稿に付ける印 <code>["C", "名前"]</code> にもなります。</small></div>
+        <div class="f"><label for="p-version">版</label><input id="p-version" type="number" min="1" placeholder="1"><small>初めて作るときは 1。変えるときは「今の版を読み込む」で自動で上がります。</small></div>
       </div>
-      <label>受け入れが必須の国</label><div class="tags" id="p-cc"></div>
-      <label>必須の言語</label><div class="tags" id="p-lang"></div>
-      <label>必須の用途</label><div class="pick" id="p-uses"></div>
-      <label>必須の NIP</label><div class="pick" id="p-nips"></div>
-      <label>最初のメンバー（版1だけ使われます）</label><div class="tags" id="p-members"></div>
-      <label>目的</label><textarea id="p-purpose">日本の Nostr 利用者の普通の投稿を、少ない接続で読み書きできるようにする。</textarea>
-      <label>出す先のリレー</label><div class="tags" id="p-relays"></div>
+      <div class="f"><label for="p-purpose">目的</label><textarea id="p-purpose" placeholder="例：日本の利用者の投稿を、少ない接続で読み書きできるようにする"></textarea><small>参加を考える運営者が読む説明です。</small></div>
+      <div class="f"><label>最初のメンバー</label><div class="tags" id="p-members"></div><small>版1だけで使います。このリレーの運営者が、最初の投票権を持ちます。あとの加入と除名は、すべて投票で決まります。</small></div>
+
+      <h3>加入の条件</h3>
+      <p class="muted">申し込んだリレーがすべて満たしていないと、加入を提案できません。</p>
+      <div class="grid">
+        <div class="f"><label for="p-max">最大のリレー数</label><input id="p-max" type="number" min="1" placeholder="例：10"><small>いっぱいのときは、加入の提案ができません。</small></div>
+        <div class="f"><label for="p-age">稼働実績（日）</label><input id="p-age" type="number" min="0" placeholder="例：7"><small>自己申告を出し始めてから、この日数がたっていること。</small></div>
+        <div class="f"><label for="p-up">稼働率（%）</label><input id="p-up" type="number" min="0" max="100" placeholder="例：95"><small>メンバーが外から測って、この割合以上つながったこと。</small></div>
+        <div class="f"><label for="p-upwin">稼働率を測る期間（時間）</label><input id="p-upwin" type="number" min="1" placeholder="例：72"><small>上の稼働率と、下の「外れる稼働率」を、直近の何時間で測るか。</small></div>
+        <div class="f"><label for="p-pkl">作者ごとの上限（件/分）の最低</label><input id="p-pkl" type="number" min="0" placeholder="例：30"><small>リレーが1人の作者に許す投稿数が、1分にこれ以上あること。きびしすぎるとクラスタの投稿が落ちるため。</small></div>
+        <div class="f"><label for="p-ret">保存期間の最低（日）</label><input id="p-ret" type="number" min="0" placeholder="例：30"><small>クラスタの投稿を、この日数以上残すこと。</small></div>
+        <div class="f"><label for="p-load">負荷の上限</label><input id="p-load" type="number" min="0" max="100" placeholder="例：80"><small>申告の負荷（0〜100）が、この値より低いこと。</small></div>
+      </div>
+      <div class="f"><label>受け入れが必須の国</label><div class="tags" id="p-cc"></div><small>この国からの接続を受けていること。</small></div>
+      <div class="f"><label>必須の言語</label><div class="tags" id="p-lang"></div><small>申告で、この言語を扱うと書いていること。</small></div>
+      <div class="f"><label>必須の用途</label><div class="pick" id="p-uses"></div><small>申告で「受ける」と書いていること。</small></div>
+      <div class="f"><label>必須の NIP</label><div class="pick" id="p-nips"></div><small>NIP-11 か申告で、対応すると書いていること。クラスタには 77（同期）が要ります。</small></div>
+
+      <h3>外れる条件</h3>
+      <p class="muted">メンバーがこれに当てはまると、投票なしで外れます。条件を満たし直したら、また投票で入れます。</p>
+      <div class="grid">
+        <div class="f"><label for="p-dropup">外れる稼働率（%）</label><input id="p-dropup" type="number" min="0" max="100" placeholder="例：90"><small>この割合を下回ったら外れる。加入の稼働率より低くして、出入りのくり返しを防ぎます。</small></div>
+        <div class="f"><label for="p-silence">申告が止まったら外す（時間）</label><input id="p-silence" type="number" min="1" placeholder="例：6"><small>自己申告がこの時間出ていなければ外れる。</small></div>
+      </div>
+
+      <h3>決め方</h3>
+      <div class="grid">
+        <div class="f"><label for="p-vote">投票の期間（日）</label><input id="p-vote" type="number" min="1" placeholder="例：3"><small>加入と除名の提案ごとの投票期間。期間内に、メンバーの運営者の過半数が賛成すれば可決します。</small></div>
+      </div>
+
+      <h3>公開</h3>
+      <div class="f"><label>出す先のリレー</label><div class="tags" id="p-relays"></div><small>このポリシーを置くリレー。参加者が読めるところにしてください。</small></div>
       <div class="row" style="margin-top:10px"><button id="p-load-current" class="ghost">今の版を読み込む</button><button id="p-publish">署名して公開</button></div>
       <div class="msg" id="p-msg"></div>
     </div>
@@ -300,9 +322,10 @@ async function loadCluster() {
 }
 $('loadcluster').onclick = () => { $('poladdr').value = $('polsel').value; loadCluster(); };
 
+const CHECK_JA = (n) => n.replace(/^min-age$/, '稼働実績').replace(/^min-uptime$/, '稼働率').replace(/^accept-country /, '国 ').replace(/^language /, '言語 ').replace(/^use /, '用途 ').replace(/^nip /, 'NIP-').replace(/^pubkey limit$/, '作者ごとの上限').replace(/^load$/, '負荷').replace(/^no auth required$/, '認証なしで読める').replace(/^operator pubkey$/, '運営者の pubkey');
 function checksHtml(policy, f) {
   if (!f?.report) return '<span class="ng">自己申告なし</span>';
-  return `<div class="checks">${rd.checkRequirements(policy, f).checks.map((c) => `<span class="${c.ok === true ? 'y' : c.ok === false ? 'n' : 'u'}" title="${esc(c.detail)}">${c.ok === true ? '✓' : c.ok === false ? '✗' : '?'} ${esc(c.name)}</span>`).join('')}</div>`;
+  return `<div class="checks">${rd.checkRequirements(policy, f).checks.map((c) => `<span class="${c.ok === true ? 'y' : c.ok === false ? 'n' : 'u'}" title="${esc(c.detail)}">${c.ok === true ? '✓' : c.ok === false ? '✗' : '?'} ${esc(CHECK_JA(c.name))}</span>`).join('')}</div>`;
 }
 
 function renderCluster() {
@@ -311,7 +334,23 @@ function renderCluster() {
   const iAmMemberOp = memberOps.has(signer.pubkey);
   let h = `<div class="panel"><h3 style="margin-top:0">${esc(policy.name)} <span class="muted">版 ${policy.version} ・ 作成 ${esc(rd.npubEncode(policy.founder).slice(0, 14))}…</span></h3>
     <p class="muted">${esc(policy.purpose)}</p>
-    <div class="row"><span class="chip">最大 ${policy.maxRelays ?? '∞'} 台</span><span class="chip">実績 ${policy.minAge ? policy.minAge / 86400 + '日' : '–'}</span><span class="chip">稼働率 ${policy.minUptime ? policy.minUptime.value + '%/' + policy.minUptime.window / 3600 + 'h' : '–'}</span><span class="chip">国 ${policy.acceptCountries.join(',') || '–'}</span><span class="chip">言語 ${policy.languages.join(',') || '–'}</span><span class="chip">用途 ${policy.requireUses.join(',') || '–'}</span><span class="chip">NIP ${policy.requireNips.join(',') || '–'}</span><span class="chip">投票 ${policy.votePeriod / 86400}日・過半数</span></div></div>`;
+    <table class="cond"><tr><th colspan="2">加入の条件</th></tr>
+      <tr><td>最大のリレー数</td><td>${policy.maxRelays ?? '制限なし'}${policy.maxRelays ? ' 台' : ''}</td></tr>
+      <tr><td>稼働実績</td><td>${policy.minAge ? `自己申告を出し始めて ${policy.minAge / 86400} 日以上` : '条件なし'}</td></tr>
+      <tr><td>稼働率</td><td>${policy.minUptime ? `直近 ${policy.minUptime.window / 3600} 時間で ${policy.minUptime.value}% 以上（メンバーが測る）` : '条件なし'}</td></tr>
+      <tr><td>受け入れが必須の国</td><td>${policy.acceptCountries.map((c) => `${flag(c)} ${COUNTRIES.find((x) => x[0] === c)?.[1] ?? c}`).join('、') || '条件なし'}</td></tr>
+      <tr><td>必須の言語</td><td>${policy.languages.map((l) => LANGS.find((x) => x[0] === l)?.[1] ?? l).join('、') || '条件なし'}</td></tr>
+      <tr><td>必須の用途</td><td>${policy.requireUses.map((u) => USES.find((x) => x[0] === u)?.[1] ?? u).join('、') || '条件なし'}</td></tr>
+      <tr><td>必須の NIP</td><td>${policy.requireNips.map((n) => `${n}（${NIPS.find((x) => x[0] === n)?.[1] ?? ''}）`).join('、') || '条件なし'}</td></tr>
+      <tr><td>作者ごとの上限の最低</td><td>${policy.minPubkeyLimit ? `1分に ${Math.round(policy.minPubkeyLimit.events * 60 / policy.minPubkeyLimit.seconds)} 件以上` : '条件なし'}</td></tr>
+      <tr><td>保存期間の最低</td><td>${policy.minRetention ? `${policy.minRetention / 86400} 日以上` : '条件なし'}</td></tr>
+      <tr><td>負荷の上限</td><td>${policy.maxLoad !== null ? `${policy.maxLoad} 未満（0〜100）` : '条件なし'}</td></tr>
+      <tr><th colspan="2">外れる条件（投票なし）</th></tr>
+      <tr><td>稼働率</td><td>${policy.dropUptime ? `直近 ${policy.dropUptime.window / 3600} 時間で ${policy.dropUptime.value}% 未満` : 'なし'}</td></tr>
+      <tr><td>申告の停止</td><td>${policy.dropSilence ? `${policy.dropSilence / 3600} 時間以上` : 'なし'}</td></tr>
+      <tr><th colspan="2">決め方</th></tr>
+      <tr><td>投票</td><td>提案ごとに ${policy.votePeriod / 86400} 日。メンバーの運営者（1人1票）の過半数が賛成で可決</td></tr>
+    </table></div>`;
   // members
   h += `<h2>メンバー（${res.members.length} 台・運営者 ${memberOps.size} 人）</h2><div class="panel"><table><tr><th>リレー</th><th>運営者</th><th>条件</th><th></th></tr>`;
   for (const u of res.members) {
@@ -442,7 +481,7 @@ const W = {
   members: chipList($('p-members'), { placeholder: 'wss://relay.example.com', normalize: relayNorm, label: host }),
   relays: chipList($('p-relays'), { placeholder: 'wss://relay.example.com', normalize: relayNorm, label: host }),
 };
-W.cc.set(['JP']); W.lang.set(['ja']); W.uses.set(['social', 'dm']); W.nips.set([9, 40, 70, 77]); W.relays.set(READ);
+// the form starts empty: no cluster name, no requirements, no relays chosen for the operator
 
 // ---------- policy editor ----------
 $('p-load-current').onclick = async () => {
@@ -463,9 +502,18 @@ $('p-publish').onclick = async () => {
   const v = (id) => $(id).value.trim();
   const n = (id) => Number(v(id));
   const d = v('p-d');
-  if (!/^[a-z0-9-]+$/.test(d)) { $('p-msg').textContent = '名前は a-z、0-9、- だけです。'; return; }
+  const errs = [];
+  if (!/^[a-z0-9-]+$/.test(d)) errs.push('クラスタの名前（英小文字・数字・ハイフン）を入れてください。');
+  const version = v('p-version') ? n('p-version') : 1;
+  if (!(version >= 1)) errs.push('版は1以上です。');
+  if (version === 1 && W.members.get().length === 0) errs.push('版1では、最初のメンバーを1台以上入れてください。');
+  if (!v('p-vote')) errs.push('投票の期間を入れてください。');
+  if ((v('p-up') || v('p-dropup')) && !v('p-upwin')) errs.push('稼働率を使うときは、測る期間も入れてください。');
+  if (v('p-up') && v('p-dropup') && n('p-dropup') > n('p-up')) errs.push('外れる稼働率は、加入の稼働率以下にしてください。');
+  if (W.relays.get().length === 0) errs.push('出す先のリレーを1つ以上入れてください。');
+  if (errs.length) { $('p-msg').innerHTML = errs.map((e) => `<div class="ng">${esc(e)}</div>`).join(''); return; }
   const upWin = String(n('p-upwin') * 3600);
-  const tags = [['d', d], ['version', String(n('p-version'))]];
+  const tags = [['d', d], ['version', String(version)]];
   if (v('p-max')) tags.push(['max-relays', String(n('p-max'))]);
   if (v('p-age')) tags.push(['min-age', String(n('p-age') * 86400)]);
   if (v('p-up')) tags.push(['min-uptime', String(n('p-up')), upWin]);
@@ -480,7 +528,7 @@ $('p-publish').onclick = async () => {
   if (v('p-silence')) tags.push(['drop-silence', String(n('p-silence') * 3600)]);
   tags.push(['vote-period', String(n('p-vote') * 86400)], ['quorum', 'majority']);
   for (const m of W.members.get()) tags.push(['member', m]);
-  if (!confirm(`ポリシー「${d}」版 ${n('p-version')} を、あなたの鍵で署名して公開します。`)) return;
+  if (!confirm(`ポリシー「${d}」版 ${version} を、あなたの鍵で署名して公開します。`)) return;
   try {
     const { ev, n: k } = await signAndPublish({ kind: rd.KIND_POLICY, content: v('p-purpose'), tags }, W.relays.get());
     const addr = `${rd.KIND_POLICY}:${ev.pubkey}:${d}`;

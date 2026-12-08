@@ -1,10 +1,10 @@
 // Browser entry for the operator report checker (bundled to docs/check/check.js).
 import { SimplePool } from 'nostr-tools/pool';
 import { KIND_DISCOVERY, KIND_ANNOUNCE, verifyOperatorReport, fetchNip11, normalizeRelayUrl } from '../src/report.js';
-import { clusterMembers } from '../src/cluster.js';
+import { clusterMembers, clusterGraph } from '../src/cluster.js';
 import { chooseRelays } from '../src/select.js';
 
-export { KIND_DISCOVERY, KIND_ANNOUNCE, verifyOperatorReport, fetchNip11, normalizeRelayUrl, clusterMembers, chooseRelays };
+export { KIND_DISCOVERY, KIND_ANNOUNCE, verifyOperatorReport, fetchNip11, normalizeRelayUrl, clusterMembers, clusterGraph, chooseRelays };
 
 /** Query relays once, resolve with all events at EOSE (or timeout). */
 export function queryOnce(relays, filter, timeoutMs = 8000) {

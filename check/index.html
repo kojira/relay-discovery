@@ -103,7 +103,7 @@
 </div>
 
 <form id="f">
-  <div><label for="relays">申告を読むリレー</label><input id="relays" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io, wss://yabu.me, wss://nos.lol"></div>
+  <div><label for="relays">申告を読むリレー</label><input id="relays" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io, wss://yabu.me"></div>
   <div><label for="targets">確かめるリレー（空ならすべて／#jp-cluster でクラスタ）</label><input id="targets" value="" placeholder="空なら、見つかったリレーすべて"></div>
   <button id="go">確認する</button>
 </form>
@@ -119,7 +119,7 @@ window.addEventListener('error', (e) => { const s = document.getElementById('sta
 setTimeout(() => { const s = document.getElementById('status'); if (s && s.textContent === '読み込み中…') s.textContent = '読み込みに失敗しました。再読み込みしてください。'; }, 20000);
 </script>
 <script type="module">
-import { KIND_DISCOVERY, KIND_ANNOUNCE, verifyOperatorReport, fetchNip11, normalizeRelayUrl, clusterMembers, clusterGraph, queryOnce } from './check.js?v=d8e3e833fe';
+import { KIND_DISCOVERY, KIND_ANNOUNCE, verifyOperatorReport, fetchNip11, normalizeRelayUrl, clusterMembers, clusterGraph, queryOnce } from './check.js?v=421cd6fdd7';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -152,7 +152,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const list = (s) => s.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
 const host = (u) => u.replace(/^wss?:\/\//, '').replace(/\/$/, '');
 const now = () => Math.floor(Date.now() / 1000);
-const READ = ['wss://r.kojira.io/', 'wss://x.kojira.io/', 'wss://n.kojira.io/', 'wss://yabu.me/', 'wss://nos.lol/'];
+const READ = ['wss://r.kojira.io/', 'wss://x.kojira.io/', 'wss://n.kojira.io/', 'wss://yabu.me/'];
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('rdc-' + k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem('rdc-' + k, JSON.stringify(v)) };
 
 // ---------- login ----------

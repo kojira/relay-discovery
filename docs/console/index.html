@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>運営者コンソール（relay-discovery）</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2a3340; --fg:#e6edf3; --dim:#8b98a8; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; --pur:#bc8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:20px 16px 60px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  h1 { font-size:21px; margin:0; } h1 small { display:block; font-size:12px; color:var(--dim); font-weight:400; }
+  h2 { font-size:17px; margin:26px 0 8px; }
+  h3 { font-size:15px; margin:14px 0 6px; }
+  .who { font-size:13px; color:var(--dim); display:flex; gap:8px; align-items:center; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; }
+  button { background:var(--acc); color:#04111f; border:0; border-radius:8px; padding:7px 14px; font:inherit; font-weight:700; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); font-weight:400; }
+  button.yes { background:var(--ok); } button.no { background:var(--bad); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  input, select, textarea { background:var(--panel2); color:var(--fg); border:1px solid var(--line); border-radius:7px; padding:7px 9px; font:13px ui-monospace,"SF Mono",Menlo,monospace; width:100%; }
+  textarea { min-height:64px; font-family:inherit; }
+  label { font-size:12px; color:var(--dim); display:block; margin:8px 0 2px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:4px 14px; }
+  .tabs { display:flex; gap:6px; margin:16px 0 4px; flex-wrap:wrap; }
+  .tabs button { background:var(--panel); color:var(--dim); border:1px solid var(--line); font-weight:400; }
+  .tabs button.on { color:var(--fg); border-color:var(--acc); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .chip { display:inline-block; font-size:12px; padding:1px 8px; border-radius:20px; border:1px solid var(--line); color:var(--dim); margin:2px 3px 2px 0; }
+  .ok { color:var(--ok); } .ng { color:var(--bad); } .unk { color:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; border-bottom:1px solid var(--line); padding:6px 6px; vertical-align:top; }
+  th { color:var(--dim); font-weight:400; font-size:12px; }
+  .bar { height:8px; background:var(--panel2); border-radius:4px; overflow:hidden; width:120px; display:inline-block; vertical-align:middle; }
+  .bar i { display:block; height:100%; background:var(--ok); }
+  .bar i.no { background:var(--bad); }
+  .muted { color:var(--dim); font-size:13px; }
+  .msg { font-size:13px; margin-top:6px; }
+  .hidden { display:none !important; }
+  .checks { display:flex; flex-wrap:wrap; gap:4px; }
+  .checks span { font-size:11.5px; padding:1px 7px; border-radius:20px; border:1px solid var(--line); }
+  .checks .y { color:var(--ok); border-color:rgba(63,185,80,.4); } .checks .n { color:var(--bad); border-color:rgba(248,81,73,.4); } .checks .u { color:var(--warn); border-color:rgba(210,153,34,.4); }
+  footer { margin-top:30px; font-size:12px; color:var(--dim); } footer a { color:var(--acc); }
+  @media (max-width:640px) {
+    table, tbody, tr, td { display:block; } th { display:none; }
+    tr { border-bottom:1px solid var(--line); padding:6px 0; } td { border:0; padding:2px 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>運営者コンソール<small>自分のリレーとクラスタを管理します。鍵は手元の署名アプリで使い、このページには置きません</small></h1>
+  <div class="who"><span id="me">ログインしていません</span><button class="ghost hidden" id="logout">ログアウト</button></div>
+</header>
+
+<section id="login" class="panel">
+  <h2 style="margin-top:4px">ログイン</h2>
+  <p class="muted">リレーの NIP-11 にある <code>pubkey</code>（運営者の鍵）でログインします。</p>
+  <div class="row">
+    <button id="nip07">ブラウザ拡張（NIP-07）</button>
+    <span class="muted">または</span>
+  </div>
+  <label for="bunker">リモート署名（NIP-46）：bunker:// の URI か NIP-05</label>
+  <div class="row"><input id="bunker" placeholder="bunker://… または name@example.com" style="flex:1"><button id="nip46">接続</button></div>
+  <label for="npub">見るだけ：npub</label>
+  <div class="row"><input id="npub" placeholder="npub1…" style="flex:1"><button class="ghost" id="viewonly">見る</button></div>
+  <div class="msg" id="loginmsg"></div>
+</section>
+
+<section id="app" class="hidden">
+  <div class="tabs">
+    <button data-tab="relays" class="on">自分のリレー</button>
+    <button data-tab="cluster">クラスタ</button>
+    <button data-tab="policy">ポリシーの作成・変更</button>
+  </div>
+
+  <div id="tab-relays">
+    <div class="panel">
+      <label for="relaylist">自分のリレー（カンマ区切り。NIP-11 の pubkey があなたのものだけが「自分のリレー」になります）</label>
+      <div class="row"><input id="relaylist" style="flex:1"><button id="loadrelays">読み込む</button></div>
+    </div>
+    <div id="myrelays"></div>
+  </div>
+
+  <div id="tab-cluster" class="hidden">
+    <div class="panel">
+      <label for="poladdr">クラスタ（ポリシーのアドレス 31166:&lt;作成者&gt;:&lt;名前&gt;、または 作成者の npub と名前）</label>
+      <div class="row"><input id="poladdr" style="flex:1" placeholder="31166:…:jp-cluster"><button id="loadcluster">開く</button></div>
+      <div class="msg" id="clustermsg"></div>
+    </div>
+    <div id="clusterview"></div>
+  </div>
+
+  <div id="tab-policy" class="hidden">
+    <div class="panel">
+      <p class="muted">ポリシーは、クラスタの参加条件と決め方です。あなたの鍵で署名して公開します。変えるときは、同じ名前で版を上げて出し直します。参加しているリレーは、新しい版に同意するまで前の版のままです。</p>
+      <div class="grid">
+        <div><label>名前（d）</label><input id="p-d" value="jp-cluster"></div>
+        <div><label>版</label><input id="p-version" type="number" value="1"></div>
+        <div><label>最大のリレー数</label><input id="p-max" type="number" value="10"></div>
+        <div><label>稼働実績（日）</label><input id="p-age" type="number" value="7"></div>
+        <div><label>稼働率（%）</label><input id="p-up" type="number" value="95"></div>
+        <div><label>稼働率を測る時間（時間）</label><input id="p-upwin" type="number" value="72"></div>
+        <div><label>受ける国（カンマ区切り）</label><input id="p-cc" value="JP"></div>
+        <div><label>言語（ISO 639-1）</label><input id="p-lang" value="ja"></div>
+        <div><label>必須の用途</label><input id="p-uses" value="social,dm"></div>
+        <div><label>必須の NIP</label><input id="p-nips" value="9,40,70,77"></div>
+        <div><label>作者ごとの上限の下限（件/60秒）</label><input id="p-pkl" type="number" value="30"></div>
+        <div><label>保存期間の下限（日）</label><input id="p-ret" type="number" value="30"></div>
+        <div><label>負荷の上限</label><input id="p-load" type="number" value="80"></div>
+        <div><label>外れる稼働率（%）</label><input id="p-dropup" type="number" value="90"></div>
+        <div><label>申告が止まったら外す（時間）</label><input id="p-silence" type="number" value="6"></div>
+        <div><label>投票の期間（日）</label><input id="p-vote" type="number" value="3"></div>
+      </div>
+      <label>最初のメンバー（リレーの URL、カンマ区切り。版1だけ使われます）</label><input id="p-members" placeholder="wss://r.example, wss://x.example">
+      <label>目的</label><textarea id="p-purpose">日本の Nostr 利用者の普通の投稿を、少ない接続で読み書きできるようにする。</textarea>
+      <label>出す先のリレー</label><input id="p-relays" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io, wss://yabu.me, wss://nos.lol">
+      <div class="row" style="margin-top:10px"><button id="p-load-current" class="ghost">今の版を読み込む</button><button id="p-publish">署名して公開</button></div>
+      <div class="msg" id="p-msg"></div>
+    </div>
+  </div>
+</section>
+
+<footer>投票の決まり：1人の運営者は、リレーを何台持っていても1票。期間内に、提案時点のメンバーの運営者の過半数が「賛成」なら可決。投票しないのは賛成に数えません。<br>
+<a href="../">運営者向けの案内</a> ・ <a href="../cluster.html">クラスタの仕組み</a> ・ <a href="../check/">自己申告の確認</a> ・ <a href="https://github.com/kojira/relay-discovery">ソース</a></footer>
+</main>
+
+<script>
+window.addEventListener('error', (e) => { const m = document.getElementById('loginmsg'); if (m) m.textContent = '読み込みに失敗しました。再読み込みしてください（' + (e.message || 'error') + '）'; });
+</script>
+<script type="module">
+import * as rd from './console.js?v=d574587a99';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const list = (s) => s.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+const host = (u) => u.replace(/^wss?:\/\//, '').replace(/\/$/, '');
+const now = () => Math.floor(Date.now() / 1000);
+const READ = ['wss://r.kojira.io/', 'wss://x.kojira.io/', 'wss://n.kojira.io/', 'wss://yabu.me/', 'wss://nos.lol/'];
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('rdc-' + k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem('rdc-' + k, JSON.stringify(v)) };
+
+// ---------- login ----------
+let signer = null; // { pubkey, sign(template) }
+async function setSigner(s) {
+  signer = s;
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden');
+  $('me').textContent = `${rd.npubEncode(s.pubkey).slice(0, 16)}…${s.sign ? '' : '（見るだけ）'}`;
+  $('relaylist').value = store.get('relays', READ.join(', '));
+  $('poladdr').value = store.get('policy', '');
+  if ($('relaylist').value) loadRelays();
+  if ($('poladdr').value) loadCluster();
+}
+$('nip07').onclick = async () => {
+  if (!window.nostr) { $('loginmsg').textContent = 'ブラウザ拡張（nos2x、Alby など）が見つかりません。'; return; }
+  const pk = await window.nostr.getPublicKey();
+  setSigner({ pubkey: pk, kind: 'nip07', sign: (t) => window.nostr.signEvent(t) });
+};
+$('nip46').onclick = async () => {
+  $('loginmsg').textContent = '接続中…（署名アプリで許可してください）';
+  try {
+    const bp = await rd.parseBunkerInput($('bunker').value.trim());
+    if (!bp) throw new Error('bunker URI を読めません');
+    let skHex = store.get('nip46sk', null);
+    if (!skHex) { skHex = rd.bytesToHex(rd.generateSecretKey()); store.set('nip46sk', skHex); }
+    const b = rd.BunkerSigner.fromBunker(rd.hexToBytes(skHex), bp);
+    await b.connect();
+    const pk = await b.getPublicKey();
+    setSigner({ pubkey: pk, kind: 'nip46', sign: (t) => b.signEvent(t) });
+  } catch (e) { $('loginmsg').textContent = `接続できませんでした：${e.message}`; }
+};
+$('viewonly').onclick = () => {
+  try { const d = rd.nip19decode($('npub').value.trim()); if (d.type !== 'npub') throw 0; setSigner({ pubkey: d.data, kind: 'view', sign: null }); }
+  catch { $('loginmsg').textContent = 'npub を読めません。'; }
+};
+$('logout').onclick = () => location.reload();
+async function signAndPublish(template, relays) {
+  if (!signer?.sign) throw new Error('見るだけのログインでは署名できません');
+  const ev = await signer.sign({ created_at: now(), content: '', ...template });
+  const n = await rd.publish(relays, ev);
+  if (!n) throw new Error('どのリレーにも保存できませんでした');
+  return { ev, n };
+}
+
+// tabs
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  for (const t of ['relays', 'cluster', 'policy']) $(`tab-${t}`).classList.toggle('hidden', t !== b.dataset.tab);
+});
+
+// ---------- shared lookups ----------
+const nip11Cache = new Map();
+const nip11 = (u) => { if (!nip11Cache.has(u)) nip11Cache.set(u, rd.fetchNip11(u).catch(() => null)); return nip11Cache.get(u); };
+async function latestReports(urls) {
+  const evs = await rd.queryOnce(READ, { kinds: [rd.KIND_DISCOVERY], '#d': urls });
+  const byUrl = new Map();
+  for (const e of evs.sort((a, b) => b.created_at - a.created_at)) {
+    const v = await rd.verifyOperatorReport(e, nip11);
+    if (v.ok && !byUrl.has(v.report.url)) byUrl.set(v.report.url, { report: v.report, ev: e });
+  }
+  return byUrl;
+}
+// Operator reports are replaceable, so relays keep only the newest: the joining age and uptime
+// have to come from the members' own measurements (cluster-agent, not yet running). Until then: unknown.
+async function firstSeen() { return null; }
+
+// ---------- my relays ----------
+async function loadRelays() {
+  const urls = list($('relaylist').value).map(rd.normalizeRelayUrl);
+  store.set('relays', urls.join(', '));
+  $('myrelays').innerHTML = '<p class="muted">読み込み中…</p>';
+  const docs = await Promise.all(urls.map(nip11));
+  const reports = await latestReports(urls);
+  const rows = urls.map((u, i) => ({ u, d: docs[i], r: reports.get(u)?.report })).filter((x) => x.d && (x.d.pubkey ?? '').toLowerCase() === signer.pubkey);
+  $('myrelays').innerHTML = rows.length ? rows.map(({ u, d, r }) => `<div class="panel"><div class="row" style="justify-content:space-between"><b>${esc(d.name || host(u))}</b><span class="muted">${esc(host(u))}</span></div>
+    ${r ? `<div class="row" style="margin-top:6px"><span class="chip">負荷 ${r.load ?? '–'}</span>${r.uses.accept.map((x) => `<span class="chip ok">${esc(x)}</span>`).join('')}${r.uses.refuse.map((x) => `<span class="chip ng">!${esc(x)}</span>`).join('')}<span class="chip">${r.acceptCountries.join(',') || 'どこからでも'}</span>${r.languages.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}${[...r.clusters.keys()].map((c) => `<span class="chip" style="color:var(--pur)">${esc(c)}</span>`).join('')}</div>` : '<p class="ng">自己申告が見つかりません（NIP-11 の self で署名された 30166 がない）。</p>'}
+    ${d.self ? '' : '<p class="unk">NIP-11 に self がありません。</p>'}</div>`).join('')
+    : '<p class="muted">NIP-11 の pubkey があなたの鍵になっているリレーが見つかりません。リレーの設定の relay.info.pubkey にあなたの公開鍵を入れてください。</p>';
+}
+$('loadrelays').onclick = loadRelays;
+
+// ---------- cluster ----------
+let current = null; // { policy, members, ... }
+function parseAddr(s) {
+  s = s.trim();
+  const m = s.match(/^31166:([0-9a-f]{64}):(.+)$/);
+  if (m) return { pubkey: m[1], d: m[2] };
+  const [npub, d] = s.split(/\s+/);
+  try { const x = rd.nip19decode(npub); if (x.type === 'npub' && d) return { pubkey: x.data, d }; } catch {}
+  return null;
+}
+async function loadCluster() {
+  const a = parseAddr($('poladdr').value);
+  if (!a) { $('clustermsg').textContent = 'アドレスを読めません。'; return; }
+  store.set('policy', $('poladdr').value.trim());
+  $('clustermsg').textContent = '読み込み中…'; $('clusterview').innerHTML = '';
+  const pevs = await rd.queryOnce(READ, { kinds: [rd.KIND_POLICY], authors: [a.pubkey], '#d': [a.d] });
+  const policy = rd.latestPolicy(pevs);
+  if (!policy) { $('clustermsg').textContent = 'ポリシーが見つかりません。'; return; }
+  const polls = await rd.queryOnce(READ, { kinds: [rd.KIND_POLL], '#a': [policy.address] });
+  const pollIds = polls.map((p) => p.id);
+  const resps = pollIds.length ? await rd.queryOnce(READ, { kinds: [rd.KIND_POLL_RESPONSE], '#e': pollIds }) : [];
+  // relays involved: founders, proposals, and applicants (reports naming this cluster)
+  const applicants = await rd.queryOnce(READ, { kinds: [rd.KIND_DISCOVERY], '#C': [policy.name] });
+  const urls = new Set(policy.founding);
+  for (const p of polls) { const pr = rd.parseProposal(p, policy); if (pr) urls.add(pr.relay); }
+  for (const e of applicants) { const d = e.tags.find((t) => t[0] === 'd')?.[1]; if (d) try { urls.add(rd.normalizeRelayUrl(d)); } catch {} }
+  const docs = new Map(await Promise.all([...urls].map(async (u) => [u, await nip11(u)])));
+  const opOf = (u) => (docs.get(u)?.pubkey ?? '').toLowerCase() || null;
+  const reports = await latestReports([...urls]);
+  const facts = new Map();
+  for (const u of urls) {
+    const r = reports.get(u)?.report;
+    const d = docs.get(u);
+    const fs = await firstSeen(u);
+    facts.set(u, { report: r, nip11: d, firstSeen: fs, uptime: null });
+  }
+  // decisions depend only on public votes (deterministic); requirement checks are shown to voters
+  const res = rd.replayMembership(policy, polls, resps, opOf);
+  current = { policy, res, facts, opOf, docs, polls, resps };
+  renderCluster();
+  $('clustermsg').textContent = '';
+}
+$('loadcluster').onclick = loadCluster;
+
+function checksHtml(policy, f) {
+  if (!f?.report) return '<span class="ng">自己申告なし</span>';
+  return `<div class="checks">${rd.checkRequirements(policy, f).checks.map((c) => `<span class="${c.ok === true ? 'y' : c.ok === false ? 'n' : 'u'}" title="${esc(c.detail)}">${c.ok === true ? '✓' : c.ok === false ? '✗' : '?'} ${esc(c.name)}</span>`).join('')}</div>`;
+}
+
+function renderCluster() {
+  const { policy, res, facts, opOf } = current;
+  const memberOps = new Set(res.members.map(opOf).filter(Boolean));
+  const iAmMemberOp = memberOps.has(signer.pubkey);
+  let h = `<div class="panel"><h3 style="margin-top:0">${esc(policy.name)} <span class="muted">版 ${policy.version} ・ 作成 ${esc(rd.npubEncode(policy.founder).slice(0, 14))}…</span></h3>
+    <p class="muted">${esc(policy.purpose)}</p>
+    <div class="row"><span class="chip">最大 ${policy.maxRelays ?? '∞'} 台</span><span class="chip">実績 ${policy.minAge ? policy.minAge / 86400 + '日' : '–'}</span><span class="chip">稼働率 ${policy.minUptime ? policy.minUptime.value + '%/' + policy.minUptime.window / 3600 + 'h' : '–'}</span><span class="chip">国 ${policy.acceptCountries.join(',') || '–'}</span><span class="chip">言語 ${policy.languages.join(',') || '–'}</span><span class="chip">用途 ${policy.requireUses.join(',') || '–'}</span><span class="chip">NIP ${policy.requireNips.join(',') || '–'}</span><span class="chip">投票 ${policy.votePeriod / 86400}日・過半数</span></div></div>`;
+  // members
+  h += `<h2>メンバー（${res.members.length} 台・運営者 ${memberOps.size} 人）</h2><div class="panel"><table><tr><th>リレー</th><th>運営者</th><th>条件</th><th></th></tr>`;
+  for (const u of res.members) {
+    const f = facts.get(u);
+    const op = opOf(u);
+    const pending = res.open.find((p) => p.relay === u && p.action === 'remove');
+    h += `<tr><td><b>${esc(host(u))}</b>${op === signer.pubkey ? ' <span class="chip">自分</span>' : ''}</td><td class="muted">${op ? esc(rd.npubEncode(op).slice(0, 12)) + '…' : '<span class="ng">pubkey なし</span>'}</td><td>${checksHtml(policy, f)}</td>
+      <td>${iAmMemberOp && !pending ? `<button class="ghost" data-propose="remove" data-relay="${esc(u)}">除名を提案</button>` : ''}</td></tr>`;
+  }
+  h += '</table></div>';
+  // open votes
+  h += `<h2>投票中（${res.open.length}）</h2>`;
+  if (!res.open.length) h += '<p class="muted">投票中の提案はありません。</p>';
+  for (const p of res.open) {
+    const mine = rd.tallyResponses(p, current.resps).get(signer.pubkey);
+    const left = p.endsAt - now();
+    const need = Math.floor(p.voters / 2) + 1;
+    h += `<div class="panel"><div class="row" style="justify-content:space-between"><b>${p.action === 'admit' ? '加入' : '除名'}：${esc(host(p.relay))}</b><span class="muted">あと ${Math.floor(left / 3600)}時間 ・ 提案 ${esc(rd.npubEncode(p.author).slice(0, 12))}…</span></div>
+      <div class="row" style="margin:6px 0">賛成 <span class="bar"><i style="width:${Math.min(100, (p.yes / p.voters) * 100)}%"></i></span> ${p.yes} / ${p.voters}（可決に ${need}）　反対 ${p.no}</div>
+      ${p.action === 'admit' ? checksHtml(policy, facts.get(p.relay)) : ''}
+      <p class="muted" style="margin:6px 0 0">「?」は、まだ測れていない条件です。投票する人が判断してください。</p>
+      ${memberOps.has(signer.pubkey) ? `<div class="row" style="margin-top:8px"><button class="yes" data-vote="yes" data-poll="${esc(p.id)}">賛成</button><button class="no" data-vote="no" data-poll="${esc(p.id)}">反対</button><span class="muted">${mine ? `あなたの票：${mine === 'yes' ? '賛成' : '反対'}（期間中は変えられます）` : 'まだ投票していません'}</span></div>` : '<p class="muted">投票できるのは、メンバーの運営者だけです。</p>'}
+    </div>`;
+  }
+  // applicants
+  const proposed = new Set(res.open.map((p) => p.relay));
+  const applicants = [...facts.keys()].filter((u) => !res.members.includes(u) && facts.get(u).report?.clusters.has(policy.name));
+  h += `<h2>申し込み（${applicants.length}）</h2>`;
+  h += '<p class="muted">自己申告に <code>["C", "' + esc(policy.name) + '"]</code> を付けたリレーです。✗ の条件がなければ、メンバーの運営者が加入を提案できます。「?」（稼働実績・稼働率）は、メンバーによる測定が始まるまで分かりません。</p>';
+  if (applicants.length) {
+    h += '<div class="panel"><table><tr><th>リレー</th><th>運営者</th><th>条件</th><th></th></tr>';
+    for (const u of applicants) {
+      const f = facts.get(u);
+      const chk = rd.checkRequirements(policy, f);
+      const blocked = chk.checks.some((c) => c.ok === false);
+      h += `<tr><td><b>${esc(host(u))}</b></td><td class="muted">${opOf(u) ? esc(rd.npubEncode(opOf(u)).slice(0, 12)) + '…' : '<span class="ng">pubkey なし</span>'}</td><td>${checksHtml(policy, f)}</td>
+        <td>${proposed.has(u) ? '<span class="muted">投票中</span>' : iAmMemberOp ? `<button data-propose="admit" data-relay="${esc(u)}" ${blocked ? 'disabled title="条件を満たしていません"' : ''}>加入を提案</button>` : ''}</td></tr>`;
+    }
+    h += '</table></div>';
+  }
+  // history
+  if (res.decisions.length) {
+    h += '<h2>これまでの決定</h2><div class="panel"><table><tr><th>日時</th><th>内容</th><th>結果</th></tr>';
+    for (const d of [...res.decisions].reverse()) {
+      const why = { 'proposer is not an operator of a member': '提案者がメンバーの運営者ではない', 'already a member': 'すでにメンバー', 'not a member': 'メンバーではない', 'cluster is full': '満員', 'removed recently': '除名から間もない', 'does not meet the requirements': '条件を満たしていない' }[d.reason] ?? d.reason;
+      const label = { passed: '<span class="ok">可決</span>', rejected: '<span class="ng">否決</span>', invalid: `<span class="unk">無効（${esc(why)}）</span>` }[d.result];
+      h += `<tr><td class="muted">${new Date(d.endsAt * 1000).toLocaleString('ja-JP')}</td><td>${d.action === 'admit' ? '加入' : '除名'}：${esc(host(d.relay))}</td><td>${label} ${d.result !== 'invalid' ? `${d.yes}/${d.voters}` : ''}</td></tr>`;
+    }
+    h += '</table></div>';
+  }
+  $('clusterview').innerHTML = h;
+  $('clusterview').querySelectorAll('[data-vote]').forEach((b) => b.onclick = () => vote(b.dataset.poll, b.dataset.vote, b));
+  $('clusterview').querySelectorAll('[data-propose]').forEach((b) => b.onclick = () => propose(b.dataset.propose, b.dataset.relay, b));
+}
+
+function memberRelays() { return [...new Set([...current.res.members, ...READ])]; }
+async function vote(pollId, opt, btn) {
+  btn.disabled = true;
+  try {
+    await signAndPublish({ kind: rd.KIND_POLL_RESPONSE, tags: [['e', pollId], ['response', opt]] }, memberRelays());
+    $('clustermsg').textContent = '投票しました。';
+    await loadCluster();
+  } catch (e) { $('clustermsg').textContent = `投票できませんでした：${e.message}`; btn.disabled = false; }
+}
+async function propose(action, relay, btn) {
+  const p = current.policy;
+  const text = `${action === 'admit' ? '加入' : '除名'}：${host(relay)}（${p.name}）`;
+  if (!confirm(`${text} を提案します。期間は ${p.votePeriod / 86400} 日です。`)) return;
+  btn.disabled = true;
+  try {
+    const t = now();
+    await signAndPublish({
+      kind: rd.KIND_POLL,
+      content: `${action === 'admit' ? 'Admit' : 'Remove'} ${relay} ${action === 'admit' ? 'to' : 'from'} ${p.name}`,
+      tags: [['a', p.address], ['version', String(p.version)], ['action', action, relay],
+        ['option', 'yes', 'Yes'], ['option', 'no', 'No'], ['polltype', 'singlechoice'], ['endsAt', String(t + p.votePeriod)],
+        ...memberRelays().map((r) => ['relay', r])],
+    }, memberRelays());
+    $('clustermsg').textContent = '提案しました。メンバーの運営者に投票をお願いしてください。';
+    await loadCluster();
+  } catch (e) { $('clustermsg').textContent = `提案できませんでした：${e.message}`; btn.disabled = false; }
+}
+
+// ---------- policy editor ----------
+$('p-load-current').onclick = async () => {
+  const pevs = await rd.queryOnce(READ, { kinds: [rd.KIND_POLICY], authors: [signer.pubkey], '#d': [$('p-d').value.trim()] });
+  const p = rd.latestPolicy(pevs);
+  if (!p) { $('p-msg').textContent = 'あなたが作ったこの名前のポリシーは、まだありません。'; return; }
+  $('p-version').value = p.version + 1;
+  $('p-max').value = p.maxRelays ?? ''; $('p-age').value = p.minAge ? p.minAge / 86400 : '';
+  $('p-up').value = p.minUptime?.value ?? ''; $('p-upwin').value = p.minUptime ? p.minUptime.window / 3600 : '';
+  $('p-cc').value = p.acceptCountries.join(','); $('p-lang').value = p.languages.join(',');
+  $('p-uses').value = p.requireUses.join(','); $('p-nips').value = p.requireNips.join(',');
+  $('p-pkl').value = p.minPubkeyLimit ? Math.round(p.minPubkeyLimit.events * 60 / p.minPubkeyLimit.seconds) : '';
+  $('p-ret').value = p.minRetention ? p.minRetention / 86400 : ''; $('p-load').value = p.maxLoad ?? '';
+  $('p-dropup').value = p.dropUptime?.value ?? ''; $('p-silence').value = p.dropSilence ? p.dropSilence / 3600 : '';
+  $('p-vote').value = p.votePeriod / 86400; $('p-members').value = p.founding.join(', '); $('p-purpose').value = p.purpose;
+  $('p-msg').textContent = `版 ${p.version} を読み込みました。変えて「署名して公開」すると、版 ${p.version + 1} になります。`;
+};
+$('p-publish').onclick = async () => {
+  const v = (id) => $(id).value.trim();
+  const n = (id) => Number(v(id));
+  const d = v('p-d');
+  if (!/^[a-z0-9-]+$/.test(d)) { $('p-msg').textContent = '名前は a-z、0-9、- だけです。'; return; }
+  const upWin = String(n('p-upwin') * 3600);
+  const tags = [['d', d], ['version', String(n('p-version'))]];
+  if (v('p-max')) tags.push(['max-relays', String(n('p-max'))]);
+  if (v('p-age')) tags.push(['min-age', String(n('p-age') * 86400)]);
+  if (v('p-up')) tags.push(['min-uptime', String(n('p-up')), upWin]);
+  for (const c of list(v('p-cc'))) tags.push(['accept-country', c.toUpperCase()]);
+  for (const l of list(v('p-lang'))) tags.push(['l', l.toLowerCase(), 'ISO-639-1']);
+  for (const u of list(v('p-uses'))) tags.push(['require-use', u]);
+  for (const x of list(v('p-nips'))) tags.push(['require-nip', String(Number(x))]);
+  if (v('p-pkl')) tags.push(['min-pubkey-limit', String(n('p-pkl')), '60']);
+  if (v('p-ret')) tags.push(['min-retention', String(n('p-ret') * 86400)]);
+  if (v('p-load')) tags.push(['max-load', String(n('p-load'))]);
+  if (v('p-dropup')) tags.push(['drop-uptime', String(n('p-dropup')), upWin]);
+  if (v('p-silence')) tags.push(['drop-silence', String(n('p-silence') * 3600)]);
+  tags.push(['vote-period', String(n('p-vote') * 86400)], ['quorum', 'majority']);
+  for (const m of list(v('p-members'))) tags.push(['member', rd.normalizeRelayUrl(m)]);
+  if (!confirm(`ポリシー「${d}」版 ${n('p-version')} を、あなたの鍵で署名して公開します。`)) return;
+  try {
+    const { ev, n: k } = await signAndPublish({ kind: rd.KIND_POLICY, content: v('p-purpose'), tags }, list(v('p-relays')).map(rd.normalizeRelayUrl));
+    const addr = `${rd.KIND_POLICY}:${ev.pubkey}:${d}`;
+    $('p-msg').innerHTML = `${k} 台のリレーに公開しました。アドレス：<code>${esc(addr)}</code>`;
+    $('poladdr').value = addr; store.set('policy', addr);
+  } catch (e) { $('p-msg').textContent = `公開できませんでした：${e.message}`; }
+};
+</script>
+</body>
+</html>

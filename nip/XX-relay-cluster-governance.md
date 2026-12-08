@@ -81,7 +81,7 @@ A member's operator proposes with a `kind:1068` poll:
 }
 ```
 
-- Only an operator of a member may propose. An `admit` proposal is valid only if the candidate meets every requirement when the proposal is published, and the cluster is below `max-relays`.
+- Only an operator of a member may propose, and an `admit` proposal is valid only while the cluster is below `max-relays`. Clients SHOULD show voters how the candidate meets each requirement and SHOULD NOT offer to propose a candidate that fails one; the decision itself depends only on the votes, so every member replays it the same way at any later time.
 - Operators answer with `kind:1018` responses. The latest response per operator before `endsAt` counts.
 - The proposal **passes** when more than half of the voters answered `yes` by `endsAt`. Not voting counts as not agreeing.
 - A passed `admit` makes the candidate a member. A passed `remove` removes it; it cannot be proposed again for `vote-period`.

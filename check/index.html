@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自己申告の確認（relay-discovery）</title>
+<style>
+  :root { --fg:#1c2430; --dim:#5b6878; --line:#d9e0e8; --soft:#f4f7fa; --acc:#1f6feb; --ok:#1a7f37; --warn:#b35900; --bad:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); background:#fff; font:15px/1.7 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .lead { color:var(--dim); margin:0 0 18px; }
+  form { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; background:var(--soft); border-radius:10px; padding:14px 16px; }
+  label { font-size:13px; color:var(--dim); display:block; }
+  input { width:100%; font:14px ui-monospace,"SF Mono",Menlo,monospace; padding:7px 9px; border:1px solid var(--line); border-radius:6px; }
+  .row { grid-column:1/-1; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; font-weight:700; padding:7px 18px; border:0; border-radius:6px; background:var(--acc); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  #status { color:var(--dim); font-size:13px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; margin-top:18px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card.ok { border-color:#c6e6cf; } .card.ng { border-color:#f3cccc; background:#fff9f9; }
+  .card h2 { font-size:16px; margin:0 0 2px; word-break:break-all; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; border-radius:4px; padding:0 7px; margin-right:4px; }
+  .b-ok { background:#e6f4ea; color:var(--ok); } .b-ng { background:#fdeaea; color:var(--bad); } .b-warn { background:#fff1e0; color:var(--warn); }
+  .meta { font-size:12.5px; color:var(--dim); margin:2px 0 8px; }
+  .load { height:10px; background:var(--soft); border-radius:5px; overflow:hidden; margin:4px 0 2px; }
+  .load div { height:100%; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:8px 0 0; font-size:13.5px; }
+  dt { color:var(--dim); } dd { margin:0; word-break:break-word; }
+  .chip { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:10px; padding:0 7px; margin:1px 2px 1px 0; }
+  .chip.no { color:var(--bad); border-color:#f3cccc; text-decoration:line-through; }
+  details { margin-top:8px; font-size:12.5px; }
+  pre { background:#0f1720; color:#dce6f2; border-radius:6px; padding:10px; overflow-x:auto; font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace; max-height:280px; }
+  .seen { font-size:12px; color:var(--dim); }
+  h3 { font-size:16px; margin:26px 0 6px; }
+  .clusters { font-size:14px; }
+  footer { margin-top:40px; font-size:12.5px; color:var(--dim); border-top:1px solid var(--line); padding-top:12px; }
+  @media (max-width:640px) { form { grid-template-columns:1fr; } h1 { font-size:20px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>自己申告の確認</h1>
+<p class="lead">リレーが出している自己申告（NIP-66 kind 30166）を集めて、NIP-11 の <code>self</code> と照らして本物か確かめます。すべてこのブラウザの中で行います。</p>
+
+<form id="f">
+  <div>
+    <label for="relays">申告を読むリレー（カンマ区切り）</label>
+    <input id="relays" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io, wss://yabu.me, wss://nos.lol">
+  </div>
+  <div>
+    <label for="targets">確かめるリレー（空なら、読めた申告すべて。クラスタ名 <code>#jp-cluster</code> も可）</label>
+    <input id="targets" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io">
+  </div>
+  <div class="row"><button id="go">確認する</button><span id="status"></span></div>
+</form>
+
+<div id="out" class="cards"></div>
+<div id="clusters"></div>
+
+<footer>
+  relay-discovery ・ <a href="../">運営者向けの案内</a> ・ <a href="https://github.com/kojira/relay-discovery">github.com/kojira/relay-discovery</a><br>
+  「本物」：署名が正しく、<code>d</code> のリレーの NIP-11 にある <code>self</code> の鍵で署名されている。「古い」：申告の間隔（kind 10166 の frequency、なければ300秒）の2倍より前に出たもの。
+</footer>
+</main>
+
+<script type="module">
+import { KIND_DISCOVERY, KIND_ANNOUNCE, verifyOperatorReport, fetchNip11, normalizeRelayUrl, clusterMembers, queryOnce } from './check.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const list = (s) => s.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+const USE_JA = { social: '普通の投稿', dm: 'DM', signaling: 'WebRTC の取り次ぎ', bulk: '大量の自動投稿' };
+const SCOPE_JA = { pubkey: '作者ごと', source: '接続元ごと', ephemeral: 'エフェメラル全体' };
+
+function ago(sec) {
+  if (sec < 60) return `${sec}秒前`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}分前`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}時間前`;
+  return `${Math.floor(sec / 86400)}日前`;
+}
+function loadColor(v) { return v >= 80 ? 'var(--bad)' : v >= 50 ? 'var(--warn)' : 'var(--ok)'; }
+function fmtLimit(l) {
+  const per = l.seconds % 60 === 0 ? `${l.seconds / 60}分` : `${l.seconds}秒`;
+  return `${SCOPE_JA[l.scope] ?? l.scope}：${l.events}件／${per}`;
+}
+
+async function run(ev) {
+  ev?.preventDefault();
+  $('go').disabled = true;
+  $('out').innerHTML = ''; $('clusters').innerHTML = '';
+  const relays = list($('relays').value).map(normalizeRelayUrl);
+  const tq = list($('targets').value);
+  const clusterNames = tq.filter((t) => t.startsWith('#')).map((t) => t.slice(1));
+  const targets = tq.filter((t) => !t.startsWith('#')).map(normalizeRelayUrl);
+  const filter = { kinds: [KIND_DISCOVERY] };
+  if (clusterNames.length) filter['#C'] = clusterNames;
+  else if (targets.length) filter['#d'] = targets;
+  else filter.limit = 300;
+  $('status').textContent = `${relays.length} 台に問い合わせ中…`;
+
+  // fetch per source relay, to show where each report was seen
+  const seenAt = new Map(); // event id -> Set(relay)
+  const events = new Map();
+  await Promise.all(relays.map(async (r) => {
+    const evs = await queryOnce([r], filter).catch(() => []);
+    for (const e of evs) {
+      events.set(e.id, e);
+      if (!seenAt.has(e.id)) seenAt.set(e.id, new Set());
+      seenAt.get(e.id).add(r);
+    }
+  }));
+  // newest per d (url) and signer
+  const byKey = new Map();
+  for (const e of events.values()) {
+    const d = e.tags.find((t) => t[0] === 'd')?.[1];
+    if (!d) continue;
+    let url; try { url = normalizeRelayUrl(d); } catch { continue; }
+    if (!clusterNames.length && targets.length && !targets.includes(url)) continue;
+    const k = `${url} ${e.pubkey}`;
+    const prev = byKey.get(k);
+    if (!prev || e.created_at > prev.created_at) byKey.set(k, e);
+  }
+  $('status').textContent = `${events.size} 件を受け取り、確認中…`;
+
+  const nip11 = new Map();
+  const getNip11 = (u) => { if (!nip11.has(u)) nip11.set(u, fetchNip11(u).catch((e) => { throw e; })); return nip11.get(u); };
+  const results = await Promise.all([...byKey.values()].map(async (e) => ({ e, v: await verifyOperatorReport(e, getNip11) })));
+  // only operator reports, unless nothing verified for that url (then show why)
+  const okUrls = new Set(results.filter((r) => r.v.ok).map((r) => r.v.report.url));
+  const shown = results.filter((r) => r.v.ok || !okUrls.has(normalizeRelayUrl(r.e.tags.find((t) => t[0] === 'd')[1])));
+  // a monitor's 30166 is not an operator report; keep only one failing row per url
+  const failSeen = new Set();
+  const rows = shown.filter((r) => {
+    if (r.v.ok) return true;
+    const u = normalizeRelayUrl(r.e.tags.find((t) => t[0] === 'd')[1]);
+    if (failSeen.has(u)) return false; failSeen.add(u); return true;
+  });
+
+  // frequency from 10166 of the verified signers
+  const signers = [...new Set(results.filter((r) => r.v.ok).map((r) => r.e.pubkey))];
+  const freq = new Map();
+  if (signers.length) {
+    const anns = await queryOnce(relays, { kinds: [KIND_ANNOUNCE], authors: signers }).catch(() => []);
+    for (const a of anns.sort((x, y) => x.created_at - y.created_at)) {
+      const f = Number(a.tags.find((t) => t[0] === 'frequency')?.[1]);
+      if (f > 0) freq.set(a.pubkey, f);
+    }
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  rows.sort((a, b) => (a.v.ok === b.v.ok ? 0 : a.v.ok ? -1 : 1));
+  const reportsByUrl = new Map();
+  for (const { e, v } of rows) {
+    const url = v.ok ? v.report.url : normalizeRelayUrl(e.tags.find((t) => t[0] === 'd')[1]);
+    const age = now - e.created_at;
+    const f = freq.get(e.pubkey) ?? 300;
+    const stale = age > 2 * f;
+    const card = document.createElement('div');
+    card.className = `card ${v.ok && !stale ? 'ok' : 'ng'}`;
+    let html = `<h2>${esc(url)}</h2>`;
+    html += v.ok ? '<span class="badge b-ok">本物</span>' : `<span class="badge b-ng">確認できない</span>`;
+    if (v.ok && stale) html += '<span class="badge b-warn">古い</span>';
+    html += `<div class="meta">${ago(age)}に出た（間隔 ${f}秒）・署名 ${esc(e.pubkey.slice(0, 8))}…</div>`;
+    if (!v.ok) {
+      const why = { 'pubkey is not nip11 self': 'NIP-11 の self と署名の鍵が違う（監視サービスなど、第三者の 30166）', 'no self in nip11': 'NIP-11 に self がない', signature: '署名が正しくない' }[v.reason] ?? v.reason;
+      html += `<dl><dt>理由</dt><dd>${esc(why)}</dd></dl>`;
+    } else {
+      const r = v.report;
+      if (!stale) reportsByUrl.set(r.url, r);
+      if (r.load !== null) {
+        html += `<dl><dt>負荷</dt><dd><b>${r.load}</b> / 100${r.load >= 80 ? '（新しい通信は控えてほしい）' : ''}<div class="load"><div style="width:${r.load}%;background:${loadColor(r.load)}"></div></div></dd>`;
+      } else html += '<dl><dt>負荷</dt><dd>なし</dd>';
+      const uses = [...r.uses.accept.map((u) => `<span class="chip">${esc(USE_JA[u] ?? u)}</span>`), ...r.uses.refuse.map((u) => `<span class="chip no">${esc(USE_JA[u] ?? u)}</span>`)].join('');
+      html += `<dt>用途</dt><dd>${uses || 'なし'}</dd>`;
+      html += `<dt>受ける国</dt><dd>${r.acceptCountries.length ? r.acceptCountries.map(esc).join(', ') : 'どこからでも'}</dd>`;
+      html += `<dt>上限</dt><dd>${r.limits.length ? r.limits.map((l) => esc(fmtLimit(l))).join('<br>') : 'なし'}</dd>`;
+      if (r.clusters.size) html += `<dt>クラスタ</dt><dd>${[...r.clusters].map(([n, ps]) => `${esc(n)}：${[...ps].map(esc).join(', ') || '相手なし'}`).join('<br>')}</dd>`;
+      if (r.nips.length) html += `<dt>NIP</dt><dd>${r.nips.join(', ')}</dd>`;
+      html += '</dl>';
+    }
+    const seen = [...(seenAt.get(e.id) ?? [])];
+    html += `<div class="seen">この申告があったリレー：${seen.map((s) => esc(s.replace(/^wss:\/\//, '').replace(/\/$/, ''))).join('、') || '—'}</div>`;
+    html += `<details><summary>イベント</summary><pre>${esc(JSON.stringify(e, null, 2))}</pre></details>`;
+    card.innerHTML = html;
+    $('out').appendChild(card);
+  }
+
+  // clusters
+  const names = new Set(clusterNames);
+  for (const r of reportsByUrl.values()) for (const n of r.clusters.keys()) names.add(n);
+  if (names.size) {
+    let h = '<h3>クラスタ</h3><div class="clusters">';
+    for (const n of names) {
+      const any = [...reportsByUrl.values()].find((r) => r.clusters.has(n));
+      const members = any ? clusterMembers(n, reportsByUrl, any.url) : [];
+      h += `<p><b>${esc(n)}</b>：${members.length ? members.map(esc).join('、') : 'メンバーなし（互いに相手を書いたリレーが、それぞれ2台以上の相手を持つまで成立しない）'}</p>`;
+    }
+    $('clusters').innerHTML = h + '</div>';
+  }
+  const okN = rows.filter((r) => r.v.ok).length;
+  $('status').textContent = `${okN} 台の申告を確認（${new Date().toLocaleTimeString()}）`;
+  $('go').disabled = false;
+}
+
+// URL parameters: ?relays=...&targets=...
+const q = new URLSearchParams(location.search);
+if (q.get('relays')) $('relays').value = q.get('relays');
+if (q.get('targets') !== null) $('targets').value = q.get('targets');
+$('f').addEventListener('submit', run);
+run();
+</script>
+</body>
+</html>

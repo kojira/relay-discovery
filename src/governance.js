@@ -33,7 +33,6 @@ export function parsePolicy(ev) {
     requireUses: all('require-use').map((t) => t[1]),
     requireNips: all('require-nip').map((t) => Number(t[1])),
     minPubkeyLimit: (() => { const t = tag('min-pubkey-limit'); return t ? { events: num(t[1]), seconds: num(t[2]) } : null; })(),
-    minRetention: num(tag('min-retention')?.[1]),
     maxLoad: num(tag('max-load')?.[1]),
     dropUptime: pair('drop-uptime'),
     dropSilence: num(tag('drop-silence')?.[1]),

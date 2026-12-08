@@ -54,6 +54,7 @@
   .adder button { padding:6px 12px; }
   .field { grid-column:1/-1; }
   .f { margin-bottom:6px; }
+  .req { font-size:11px; color:var(--warn); border:1px solid rgba(210,153,34,.5); border-radius:4px; padding:0 5px; margin-left:4px; }
   table.cond { margin-top:6px; } table.cond td:first-child { color:var(--dim); width:40%; }
   table.cond th { color:var(--fg); font-weight:700; font-size:13px; padding-top:10px; }
   .f small { display:block; font-size:12px; color:var(--dim); line-height:1.5; margin-top:3px; }
@@ -114,25 +115,25 @@
 
   <div id="tab-policy" class="hidden">
     <div class="panel">
-      <p class="muted">ポリシーは、クラスタの<b>参加条件</b>と<b>決め方</b>です。あなたの鍵で署名して公開します。変えるときは、同じ名前で版を上げて出し直します。参加しているリレーは、新しい版に同意するまで前の版のままです。空欄の項目は「条件なし」になります。</p>
+      <p class="muted">ポリシーは、クラスタの<b>参加条件</b>と<b>決め方</b>です。あなたの鍵で署名して公開します。変えるときは、同じ名前で版を上げて出し直します。参加しているリレーは、新しい版に同意するまで前の版のままです。</p>
+      <p class="muted"><b>必須なのは、名前・最初のメンバー・投票の期間・出す先だけです。</b>条件の項目は、使いたいものだけ入れてください。空欄は「条件なし」です。</p>
 
       <h3>名前と目的</h3>
       <div class="grid">
-        <div class="f"><label for="p-d">クラスタの名前</label><input id="p-d" placeholder="例：jp-cluster" autocapitalize="off"><small>英小文字・数字・ハイフン。投稿に付ける印 <code>["C", "名前"]</code> にもなります。</small></div>
+        <div class="f"><label for="p-d">クラスタの名前 <span class="req">必須</span></label><input id="p-d" placeholder="例：jp-cluster" autocapitalize="off"><small>英小文字・数字・ハイフン。投稿に付ける印 <code>["C", "名前"]</code> にもなります。</small></div>
         <div class="f"><label for="p-version">版</label><input id="p-version" type="number" min="1" placeholder="1"><small>初めて作るときは 1。変えるときは「今の版を読み込む」で自動で上がります。</small></div>
       </div>
       <div class="f"><label for="p-purpose">目的</label><textarea id="p-purpose" placeholder="例：日本の利用者の投稿を、少ない接続で読み書きできるようにする"></textarea><small>参加を考える運営者が読む説明です。</small></div>
-      <div class="f"><label>最初のメンバー</label><div class="tags" id="p-members"></div><small>版1だけで使います。このリレーの運営者が、最初の投票権を持ちます。あとの加入と除名は、すべて投票で決まります。</small></div>
+      <div class="f"><label>最初のメンバー <span class="req">版1で必須</span></label><div class="tags" id="p-members"></div><small>版1だけで使います。このリレーの運営者が、最初の投票権を持ちます。あとの加入と除名は、すべて投票で決まります。</small></div>
 
       <h3>加入の条件</h3>
-      <p class="muted">申し込んだリレーがすべて満たしていないと、加入を提案できません。</p>
+      <p class="muted">どれも任意です。申し込んだリレーが、入れた条件を満たしていないと、加入を提案できません。ここにある条件は、どれも外から確かめられるものです（申告・NIP-11・メンバーの測定）。</p>
       <div class="grid">
         <div class="f"><label for="p-max">最大のリレー数</label><input id="p-max" type="number" min="1" placeholder="例：10"><small>いっぱいのときは、加入の提案ができません。</small></div>
         <div class="f"><label for="p-age">稼働実績（日）</label><input id="p-age" type="number" min="0" placeholder="例：7"><small>自己申告を出し始めてから、この日数がたっていること。</small></div>
         <div class="f"><label for="p-up">稼働率（%）</label><input id="p-up" type="number" min="0" max="100" placeholder="例：95"><small>メンバーが外から測って、この割合以上つながったこと。</small></div>
         <div class="f"><label for="p-upwin">稼働率を測る期間（時間）</label><input id="p-upwin" type="number" min="1" placeholder="例：72"><small>上の稼働率と、下の「外れる稼働率」を、直近の何時間で測るか。</small></div>
         <div class="f"><label for="p-pkl">作者ごとの上限（件/分）の最低</label><input id="p-pkl" type="number" min="0" placeholder="例：30"><small>リレーが1人の作者に許す投稿数が、1分にこれ以上あること。きびしすぎるとクラスタの投稿が落ちるため。</small></div>
-        <div class="f"><label for="p-ret">保存期間の最低（日）</label><input id="p-ret" type="number" min="0" placeholder="例：30"><small>クラスタの投稿を、この日数以上残すこと。</small></div>
         <div class="f"><label for="p-load">負荷の上限</label><input id="p-load" type="number" min="0" max="100" placeholder="例：80"><small>申告の負荷（0〜100）が、この値より低いこと。</small></div>
       </div>
       <div class="f"><label>受け入れが必須の国</label><div class="tags" id="p-cc"></div><small>この国からの接続を受けていること。</small></div>
@@ -141,7 +142,7 @@
       <div class="f"><label>必須の NIP</label><div class="pick" id="p-nips"></div><small>NIP-11 か申告で、対応すると書いていること。クラスタには 77（同期）が要ります。</small></div>
 
       <h3>外れる条件</h3>
-      <p class="muted">メンバーがこれに当てはまると、投票なしで外れます。条件を満たし直したら、また投票で入れます。</p>
+      <p class="muted">どれも任意です。メンバーがこれに当てはまると、投票なしで外れます。条件を満たし直したら、また投票で入れます。</p>
       <div class="grid">
         <div class="f"><label for="p-dropup">外れる稼働率（%）</label><input id="p-dropup" type="number" min="0" max="100" placeholder="例：90"><small>この割合を下回ったら外れる。加入の稼働率より低くして、出入りのくり返しを防ぎます。</small></div>
         <div class="f"><label for="p-silence">申告が止まったら外す（時間）</label><input id="p-silence" type="number" min="1" placeholder="例：6"><small>自己申告がこの時間出ていなければ外れる。</small></div>
@@ -149,11 +150,11 @@
 
       <h3>決め方</h3>
       <div class="grid">
-        <div class="f"><label for="p-vote">投票の期間（日）</label><input id="p-vote" type="number" min="1" placeholder="例：3"><small>加入と除名の提案ごとの投票期間。期間内に、メンバーの運営者の過半数が賛成すれば可決します。</small></div>
+        <div class="f"><label for="p-vote">投票の期間（日） <span class="req">必須</span></label><input id="p-vote" type="number" min="1" placeholder="例：3"><small>加入と除名の提案ごとの投票期間。期間内に、メンバーの運営者の過半数が賛成すれば可決します。</small></div>
       </div>
 
       <h3>公開</h3>
-      <div class="f"><label>出す先のリレー</label><div class="tags" id="p-relays"></div><small>このポリシーを置くリレー。参加者が読めるところにしてください。</small></div>
+      <div class="f"><label>出す先のリレー <span class="req">必須</span></label><div class="tags" id="p-relays"></div><small>このポリシーを置くリレー。参加者が読めるところにしてください。</small></div>
       <div class="row" style="margin-top:10px"><button id="p-load-current" class="ghost">今の版を読み込む</button><button id="p-publish">署名して公開</button></div>
       <div class="msg" id="p-msg"></div>
     </div>
@@ -168,7 +169,7 @@
 window.addEventListener('error', (e) => { const m = document.getElementById('loginmsg'); if (m) m.textContent = '読み込みに失敗しました。再読み込みしてください（' + (e.message || 'error') + '）'; });
 </script>
 <script type="module">
-import * as rd from './console.js?v=275d86b7f4';
+import * as rd from './console.js?v=67c4fc2b41';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const list = (s) => s.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
@@ -343,7 +344,6 @@ function renderCluster() {
       <tr><td>必須の用途</td><td>${policy.requireUses.map((u) => USES.find((x) => x[0] === u)?.[1] ?? u).join('、') || '条件なし'}</td></tr>
       <tr><td>必須の NIP</td><td>${policy.requireNips.map((n) => `${n}（${NIPS.find((x) => x[0] === n)?.[1] ?? ''}）`).join('、') || '条件なし'}</td></tr>
       <tr><td>作者ごとの上限の最低</td><td>${policy.minPubkeyLimit ? `1分に ${Math.round(policy.minPubkeyLimit.events * 60 / policy.minPubkeyLimit.seconds)} 件以上` : '条件なし'}</td></tr>
-      <tr><td>保存期間の最低</td><td>${policy.minRetention ? `${policy.minRetention / 86400} 日以上` : '条件なし'}</td></tr>
       <tr><td>負荷の上限</td><td>${policy.maxLoad !== null ? `${policy.maxLoad} 未満（0〜100）` : '条件なし'}</td></tr>
       <tr><th colspan="2">外れる条件（投票なし）</th></tr>
       <tr><td>稼働率</td><td>${policy.dropUptime ? `直近 ${policy.dropUptime.window / 3600} 時間で ${policy.dropUptime.value}% 未満` : 'なし'}</td></tr>
@@ -493,7 +493,7 @@ $('p-load-current').onclick = async () => {
   $('p-up').value = p.minUptime?.value ?? ''; $('p-upwin').value = p.minUptime ? p.minUptime.window / 3600 : '';
   W.cc.set(p.acceptCountries); W.lang.set(p.languages); W.uses.set(p.requireUses); W.nips.set(p.requireNips);
   $('p-pkl').value = p.minPubkeyLimit ? Math.round(p.minPubkeyLimit.events * 60 / p.minPubkeyLimit.seconds) : '';
-  $('p-ret').value = p.minRetention ? p.minRetention / 86400 : ''; $('p-load').value = p.maxLoad ?? '';
+  $('p-load').value = p.maxLoad ?? '';
   $('p-dropup').value = p.dropUptime?.value ?? ''; $('p-silence').value = p.dropSilence ? p.dropSilence / 3600 : '';
   $('p-vote').value = p.votePeriod / 86400; W.members.set(p.founding); $('p-purpose').value = p.purpose;
   $('p-msg').textContent = `版 ${p.version} を読み込みました。変えて「署名して公開」すると、版 ${p.version + 1} になります。`;
@@ -522,7 +522,6 @@ $('p-publish').onclick = async () => {
   for (const u of W.uses.get()) tags.push(['require-use', u]);
   for (const x of W.nips.get()) tags.push(['require-nip', String(Number(x))]);
   if (v('p-pkl')) tags.push(['min-pubkey-limit', String(n('p-pkl')), '60']);
-  if (v('p-ret')) tags.push(['min-retention', String(n('p-ret') * 86400)]);
   if (v('p-load')) tags.push(['max-load', String(n('p-load'))]);
   if (v('p-dropup')) tags.push(['drop-uptime', String(n('p-dropup')), upWin]);
   if (v('p-silence')) tags.push(['drop-silence', String(n('p-silence') * 3600)]);

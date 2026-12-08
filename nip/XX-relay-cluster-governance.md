@@ -26,7 +26,6 @@ A cluster is defined by a **policy**: a `kind:31166` addressable event, written 
     ["require-use", "dm"],
     ["require-nip", "9"], ["require-nip", "40"], ["require-nip", "70"], ["require-nip", "77"],
     ["min-pubkey-limit", "30", "60"],         // author limit at least 30 events per 60 s
-    ["min-retention", "2592000"],             // keeps cluster events at least 30 days
     ["max-load", "80"],
 
     // conditions that remove a member without a vote

@@ -13,4 +13,4 @@ What a cluster-aware client does:
 7. Back off from a relay that answers `rate-limited:` or `blocked:`.
 8. Without any reports, fall back to the user's NIP-65 relays. Reports are never required.
 
-Live data to test against: r.kojira.io, x.kojira.io and n.kojira.io publish reports every 5 minutes (readable from those relays, yabu.me and nos.lol). Cluster tags appear once the r+x cluster is enabled.
+Live data to test against: r.kojira.io, x.kojira.io and n.kojira.io publish reports every 5 minutes (readable from those relays and yabu.me). Cluster tags appear once the r+x cluster is enabled.

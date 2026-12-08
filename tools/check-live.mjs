@@ -5,7 +5,7 @@ import { KIND_DISCOVERY, verifyOperatorReport, fetchNip11 } from '../src/report.
 import { chooseRelays } from '../src/select.js';
 
 const read = process.argv.slice(2);
-const sources = read.length ? read : ['wss://yabu.me/', 'wss://nos.lol/', 'wss://r.kojira.io/', 'wss://x.kojira.io/', 'wss://n.kojira.io/'];
+const sources = read.length ? read : ['wss://yabu.me/', 'wss://r.kojira.io/', 'wss://x.kojira.io/', 'wss://n.kojira.io/'];
 const targets = ['wss://r.kojira.io/', 'wss://x.kojira.io/', 'wss://n.kojira.io/'];
 const now = Math.floor(Date.now() / 1000);
 const reports = [];

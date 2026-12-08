@@ -33,7 +33,7 @@ The report is recognized only by its signer: it must be signed by the key in the
 
 ## Implementations
 
-- Relay side: [relay-discovery](https://github.com/kojira/relay-discovery) `reporter` reads load from strfry's `/metrics` (or nostrfy's stats file) and publishes operator reports. Running since 2026-12-07 on three production relays: `wss://r.kojira.io` (strfry), `wss://x.kojira.io` (strfry), `wss://n.kojira.io` (nostrfy). Their reports can be read from those relays, from `wss://yabu.me` and from `wss://nos.lol`.
+- Relay side: [relay-discovery](https://github.com/kojira/relay-discovery) `reporter` reads load from strfry's `/metrics` (or nostrfy's stats file) and publishes operator reports. Running since 2026-12-07 on three production relays: `wss://r.kojira.io` (strfry), `wss://x.kojira.io` (strfry), `wss://n.kojira.io` (nostrfy). Their reports can be read from those relays and from `wss://yabu.me`.
 - Client side: the same repository has a client library (`verifyOperatorReport`, `chooseRelays`). <!-- TODO: a second, independent client before marking ready -->
 
 strfry already supports `relay.info.self`, so enabling this on a strfry relay is one config line plus the reporter.

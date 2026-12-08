@@ -40,7 +40,7 @@
 <main>
 <span class="status">リレー運営者向け・2026年12月</span>
 <h1>クラスタの仕組み<br>印付きの投稿を、リレーどうしでどう回すか</h1>
-<p class="lead">クラスタに入ると、あなたのリレーで何が動き、投稿がどう流れるのかを説明します。参加するかどうかの判断は、<a href="../">参加のメリットとデメリット</a>をご覧ください。</p>
+<p class="lead">クラスタに入ると、あなたのリレーで何が動き、投稿がどう流れるのかを説明します。参加するかどうかの判断は、<a href="./">参加のメリットとデメリット</a>をご覧ください。</p>
 
 <h2>1. 全体の形</h2>
 <p>例として、4台のリレー A・B・C・D がクラスタ <code>jp-cluster</code> を作るとします。4台は、互いに相手として名前を書き合います。それぞれのリレーは、相手のリレーから <code>["C", "jp-cluster"]</code> の付いた投稿を<b>自分で取りに行きます</b>。押し込まれることはありません。</p>
@@ -137,7 +137,7 @@
 ["peer", "jp-cluster", "wss://b.example/"],
 ["peer", "jp-cluster", "wss://c.example/"],
 ["peer", "jp-cluster", "wss://d.example/"]</pre>
-<p>互いに相手を書いた組から、取り込みが始まります。片方だけが書いても何も起きません。<a href="../check/?targets=%23jp-cluster">確認ページ</a>で <code>#jp-cluster</code> を指定すると、線でつながったことを確かめられます。</p>
+<p>互いに相手を書いた組から、取り込みが始まります。片方だけが書いても何も起きません。<a href="check/?targets=%23jp-cluster">確認ページ</a>で <code>#jp-cluster</code> を指定すると、線でつながったことを確かめられます。</p>
 
 <h2>5. 落ちたとき・やめるとき</h2>
 <ul>
@@ -154,7 +154,7 @@
   <li><b>確認ページで確かめる</b><span>図に線が引かれれば完了。</span></li>
 </ol>
 <footer style="margin-top:50px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)">
-  relay-discovery ・ <a href="../">運営者向けの案内</a> ・ <a href="../check/">自己申告の確認</a> ・ <a href="https://github.com/kojira/relay-discovery">github.com/kojira/relay-discovery</a>
+  relay-discovery ・ <a href="./">運営者向けの案内</a> ・ <a href="setup.html">導入の手順</a> ・ <a href="check/">自己申告の確認</a> ・ <a href="https://github.com/kojira/relay-discovery">github.com/kojira/relay-discovery</a>
 </footer>
 </main>
 </body>

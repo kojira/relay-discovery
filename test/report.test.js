@@ -75,3 +75,8 @@ test('verifyOperatorReport checks NIP-11 self', async () => {
   const tampered = { ...ev, tags: ev.tags.map((t) => (t[0] === 'load' ? ['load', '0'] : t)) };
   assert.equal((await verifyOperatorReport(tampered, async () => ({ self: pk }))).reason, 'signature');
 });
+
+test('parseReport still reads the old cluster tag', () => {
+  const r = parseReport({ kind: 30166, pubkey: 'p', created_at: 1, content: '', tags: [['d', 'wss://a/'], ['cluster', 'jp'], ['peer', 'jp', 'wss://b/']] });
+  assert.deepEqual([...r.clusters.get('jp')], ['wss://b/']);
+});

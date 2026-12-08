@@ -110,7 +110,7 @@ export function parseReport(event) {
     } else if (name === 'N' && a) {
       const n = Number(a);
       if (Number.isInteger(n)) out.nips.push(n);
-    } else if (name === 'C' && CLUSTER_NAME.test(a ?? '')) {
+    } else if ((name === 'C' || name === 'cluster') && CLUSTER_NAME.test(a ?? '')) { // 'cluster': reports from versions before 2026-12-08
       if (!out.clusters.has(a)) out.clusters.set(a, new Set());
     } else if (name === 'peer' && CLUSTER_NAME.test(a ?? '') && b) {
       try {
@@ -122,7 +122,7 @@ export function parseReport(event) {
   }
   // a peer tag without a matching cluster tag does not count
   for (const [name] of out.clusters) {
-    if (!event.tags.some((t) => t[0] === 'C' && t[1] === name)) out.clusters.delete(name);
+    if (!event.tags.some((t) => (t[0] === 'C' || t[0] === 'cluster') && t[1] === name)) out.clusters.delete(name);
   }
   return out;
 }

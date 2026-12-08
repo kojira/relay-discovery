@@ -19,20 +19,33 @@ A phone wants to keep few connections open. With the outbox model, it has to fol
 A relay declares its clusters in its [NIP-66](66.md) operator report (a `30166` event signed by its NIP-11 `self` key):
 
 ```jsonc
-["cluster", "<name>"],
+["C", "<name>"],
 ["peer", "<name>", "<peer relay url>"]
 ```
 
-- `cluster` names a cluster the relay belongs to. A name is a lowercase string of `a-z`, `0-9` and `-`, such as `jp-social`.
+- `C` names a cluster the relay belongs to. It is the same tag that events use (see below), so a client can find the reports of a cluster with one filter: `{"kinds": [30166], "#C": ["<name>"]}`. A name is a lowercase string of `a-z`, `0-9` and `-`, such as `jp-social`.
 - `peer` names a relay this relay copies from, for that cluster. One tag per peer.
 
-Two relays are **peers** in cluster `X` when both reports list `X` in `cluster`, and each lists the other in a `peer` tag for `X`. A one-sided `peer` tag has no effect.
+Two relays are **peers** in cluster `X` when both reports have `["C", X]`, and each lists the other in a `peer` tag for `X`. A one-sided `peer` tag has no effect.
 
 A relay leaves a cluster, or drops a peer, by removing the tags from its next report.
+
+A `C` tag alone does not make a relay a member; only mutual `peer` tags do. Anyone can publish a report with `["C", "jp-social"]`, and it has no effect unless members name that relay back.
 
 Relays with the same cluster name that are not connected through peers are separate clusters. A client that asks for a cluster by name SHOULD also give one relay it trusts to be in it, and use the relays connected to that one.
 
 A discovery service SHOULD list a relay as a member of a cluster only when it has at least two peers in it. A single relay cannot bring a new member in.
+
+## Finding members
+
+A client that wants to use cluster `X`:
+
+1. Asks one or more relays for `{"kinds": [30166], "#C": ["X"]}`.
+2. Keeps only operator reports ([NIP-66](66.md)): the signer is the `self` key in the NIP-11 document of the `d` relay. Reports older than twice their relay's `frequency` are dropped.
+3. Builds the graph of mutual peers, removes relays with fewer than two peers (repeatedly), and takes the part connected to a relay it already trusts to be in `X`.
+4. Picks two or three members to connect to, using the selection rules of NIP-66 (for example, skipping relays whose `load` is `80` or more).
+
+Since every member stores every event tagged for the cluster, reading from any member gives the whole cluster.
 
 ## Tagging events
 

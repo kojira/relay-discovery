@@ -63,7 +63,7 @@ export function buildReportTags(r) {
   }
   for (const c of r.clusters ?? []) {
     if (!CLUSTER_NAME.test(c.name)) throw new Error(`bad cluster name: ${c.name}`);
-    tags.push(['cluster', c.name]);
+    tags.push(['C', c.name]);
     for (const p of c.peers ?? []) tags.push(['peer', c.name, normalizeRelayUrl(p)]);
   }
   return tags;
@@ -110,7 +110,7 @@ export function parseReport(event) {
     } else if (name === 'N' && a) {
       const n = Number(a);
       if (Number.isInteger(n)) out.nips.push(n);
-    } else if (name === 'cluster' && CLUSTER_NAME.test(a ?? '')) {
+    } else if (name === 'C' && CLUSTER_NAME.test(a ?? '')) {
       if (!out.clusters.has(a)) out.clusters.set(a, new Set());
     } else if (name === 'peer' && CLUSTER_NAME.test(a ?? '') && b) {
       try {
@@ -122,7 +122,7 @@ export function parseReport(event) {
   }
   // a peer tag without a matching cluster tag does not count
   for (const [name] of out.clusters) {
-    if (!event.tags.some((t) => t[0] === 'cluster' && t[1] === name)) out.clusters.delete(name);
+    if (!event.tags.some((t) => t[0] === 'C' && t[1] === name)) out.clusters.delete(name);
   }
   return out;
 }

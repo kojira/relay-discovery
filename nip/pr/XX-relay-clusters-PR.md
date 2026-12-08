@@ -10,7 +10,7 @@ Today relays that want this run ad-hoc mirroring (strfry router, scripts) with n
 
 ## Design
 
-- **Membership is mutual and announced by the relays.** Each relay lists `["cluster", <name>]` and `["peer", <name>, <url>]` in its NIP-66 operator report (signed by its NIP-11 `self` key; see the companion PR #TBD). Two relays are peers only if each lists the other. There is no coordinator key that can add members; a discovery service lists a relay only when it has ≥2 peers.
+- **Membership is mutual and announced by the relays.** Each relay lists `["C", <name>]` (the same tag events use, so a client finds a cluster's reports with one `#C` filter) and `["peer", <name>, <url>]` in its NIP-66 operator report (signed by its NIP-11 `self` key; see the companion PR #TBD). Two relays are peers only if each lists the other. There is no coordinator key that can add members; a discovery service lists a relay only when it has ≥2 peers.
 - **Authors opt in per event** with `["C", <name>]`. Untagged events are never copied. Events carry only the cluster name, never URLs.
 - **Copying is pull-based.** Each member subscribes to `{"#C": [name]}` on its peers and reconciles with NIP-77. Loops are harmless because a member only passes on events new to it.
 - **Each member applies its own policy** to pulled events (bans, rate limits by author, size limits), never copies NIP-70 `-` events, and honors NIP-40 and NIP-09. **Ban lists are not shared**: a false ban would spread, and operators' policies differ.

@@ -63,10 +63,10 @@ test('mutualPeers needs both sides', () => {
   assert.deepEqual(mutualPeers('wss://a/', 'other', m), []);
 });
 
-test('clusterMembers: two peers to join, connected to via, separate same-name groups', () => {
+test('clusterMembers: mutual links from via, one-sided ignored, separate same-name groups', () => {
   const m = new Map([
-    // triangle a-b-c, plus e peering with b and c, plus d peering only with a
-    ['wss://a/', withPeers('wss://a/', ['wss://b/', 'wss://c/', 'wss://d/'])],
+    // triangle a-b-c, plus e peering with b and c, plus d naming a (a does not name d)
+    ['wss://a/', withPeers('wss://a/', ['wss://b/', 'wss://c/'])],
     ['wss://b/', withPeers('wss://b/', ['wss://a/', 'wss://c/', 'wss://e/'])],
     ['wss://c/', withPeers('wss://c/', ['wss://a/', 'wss://b/', 'wss://e/'])],
     ['wss://d/', withPeers('wss://d/', ['wss://a/'])],
@@ -78,7 +78,15 @@ test('clusterMembers: two peers to join, connected to via, separate same-name gr
   ]);
   assert.deepEqual(clusterMembers('jp', m, 'wss://a/'), ['wss://a/', 'wss://b/', 'wss://c/', 'wss://e/']);
   assert.deepEqual(clusterMembers('jp', m, 'wss://x/'), ['wss://x/', 'wss://y/', 'wss://z/']);
-  assert.deepEqual(clusterMembers('jp', m, 'wss://d/'), [], 'd has one peer only');
+  assert.deepEqual(clusterMembers('jp', m, 'wss://d/'), [], 'nobody names d back');
+});
+
+test('clusterMembers: two relays that name each other are a cluster', () => {
+  const m = new Map([
+    ['wss://r/', withPeers('wss://r/', ['wss://x/'])],
+    ['wss://x/', withPeers('wss://x/', ['wss://r/'])],
+  ]);
+  assert.deepEqual(clusterMembers('jp', m, 'wss://r/'), ['wss://r/', 'wss://x/']);
 });
 
 test('cluster tag helpers', () => {

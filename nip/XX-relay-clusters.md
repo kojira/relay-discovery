@@ -34,7 +34,7 @@ A `C` tag alone does not make a relay a member; only mutual `peer` tags do. Anyo
 
 Relays with the same cluster name that are not connected through peers are separate clusters. A client that asks for a cluster by name SHOULD also give one relay it trusts to be in it, and use the relays connected to that one.
 
-A discovery service SHOULD list a relay as a member of a cluster only when it has at least two peers in it. A single relay cannot bring a new member in.
+The members of a cluster, as seen from a relay that a client trusts to be in it, are the relays reachable from that relay through mutual peer links. Two relays are enough. A relay joins only when an existing member names it back, so the current members decide who joins, and relays that name each other but no member are not part of the cluster.
 
 ## Finding members
 
@@ -42,7 +42,7 @@ A client that wants to use cluster `X`:
 
 1. Asks one or more relays for `{"kinds": [30166], "#C": ["X"]}`.
 2. Keeps only operator reports ([NIP-66](66.md)): the signer is the `self` key in the NIP-11 document of the `d` relay. Reports older than twice their relay's `frequency` are dropped.
-3. Builds the graph of mutual peers, removes relays with fewer than two peers (repeatedly), and takes the part connected to a relay it already trusts to be in `X`.
+3. Builds the graph of mutual peers and takes the part connected to a relay it already trusts to be in `X`.
 4. Picks two or three members to connect to, using the selection rules of NIP-66 (for example, skipping relays whose `load` is `80` or more).
 
 Since every member stores every event tagged for the cluster, reading from any member gives the whole cluster.

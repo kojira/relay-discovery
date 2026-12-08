@@ -1,7 +1,6 @@
 // Relay clusters (NIP-XX): mutual peering, membership, and the tag `C`.
 
 export const CLUSTER_TAG = 'C';
-export const MIN_PEERS_FOR_MEMBERSHIP = 2;
 
 /**
  * Mutual peers of `self` in `cluster`.
@@ -33,23 +32,12 @@ export function clusterGraph(cluster, reportsByUrl) {
 }
 
 /**
- * Members of the cluster connected to `via`: relays reachable through mutual
- * edges, keeping only relays with at least MIN_PEERS_FOR_MEMBERSHIP peers
- * (applied repeatedly, since removing one relay can drop another below it).
+ * Members of the cluster connected to `via`: relays reachable from `via`
+ * through mutual peer links. A relay that no current member names back is
+ * not reached, so only the members decide who joins.
  */
 export function clusterMembers(cluster, reportsByUrl, via) {
   const g = clusterGraph(cluster, reportsByUrl);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const [url, peers] of g) {
-      for (const p of peers) if (!g.has(p)) peers.delete(p);
-      if (peers.size < MIN_PEERS_FOR_MEMBERSHIP) {
-        g.delete(url);
-        changed = true;
-      }
-    }
-  }
   if (!g.has(via)) return [];
   const seen = new Set([via]);
   const stack = [via];

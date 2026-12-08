@@ -34,6 +34,7 @@ export function roundTo(value, step) {
  * @param {{scope:string,events:number,seconds:number}[]} [r.limits]
  * @param {{accept?:string[],refuse?:string[]}} [r.uses]
  * @param {string[]} [r.acceptCountries]
+ * @param {string[]} [r.languages] ISO 639-1 codes of the languages the relay serves (NIP-66 `l`)
  * @param {number[]} [r.nips]
  * @param {{name:string,peers:string[]}[]} [r.clusters]
  * @param {number} [r.loadStep] rounding step for load (default 5)
@@ -56,6 +57,10 @@ export function buildReportTags(r) {
   for (const u of r.uses?.refuse ?? []) {
     if (!USES.includes(u)) throw new Error(`unknown use: ${u}`);
     tags.push(['U', `!${u}`]);
+  }
+  for (const lang of r.languages ?? []) {
+    if (!/^[a-z]{2}$/.test(lang)) throw new Error(`not an ISO 639-1 code: ${lang}`);
+    tags.push(['l', lang, 'ISO-639-1']);
   }
   for (const c of r.acceptCountries ?? []) {
     if (!/^[A-Z]{2}$/.test(c)) throw new Error(`not an ISO 3166-1 alpha-2 code: ${c}`);
@@ -89,7 +94,7 @@ export function signAnnouncement(frequencySec, secretKey, createdAt = Math.floor
 export function parseReport(event) {
   const out = {
     url: null, pubkey: event.pubkey, createdAt: event.created_at, load: null, limits: [],
-    uses: { accept: [], refuse: [] }, acceptCountries: [], nips: [], clusters: new Map(),
+    uses: { accept: [], refuse: [] }, acceptCountries: [], nips: [], languages: [], clusters: new Map(),
   };
   for (const t of event.tags) {
     const [name, a, b, c] = t;
@@ -107,6 +112,8 @@ export function parseReport(event) {
       if (USES.includes(u)) (refuse ? out.uses.refuse : out.uses.accept).push(u);
     } else if (name === 'accept-country' && /^[A-Z]{2}$/.test(a ?? '')) {
       out.acceptCountries.push(a);
+    } else if (name === 'l' && a && (!b || b === 'ISO-639-1')) {
+      out.languages.push(a);
     } else if (name === 'N' && a) {
       const n = Number(a);
       if (Number.isInteger(n)) out.nips.push(n);

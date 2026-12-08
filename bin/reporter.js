@@ -44,6 +44,7 @@ function currentReport() {
     limits: cfg.limits ?? [],
     uses: cfg.uses ?? {},
     acceptCountries: cfg.acceptCountries ?? [],
+    languages: cfg.languages ?? [],
     nips: cfg.nips ?? [],
     clusters: cfg.clusters,
   };

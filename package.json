@@ -18,7 +18,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "build:check": "esbuild web/check.js --bundle --format=esm --minify --target=es2022 --outfile=docs/check/check.js"
+    "build:check": "esbuild web/check.js --bundle --format=esm --minify --target=es2022 --outfile=docs/check/check.js && node -e \"const fs=require('fs'),h=require('crypto').createHash('sha256').update(fs.readFileSync('docs/check/check.js')).digest('hex').slice(0,10),p='docs/check/index.html';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/from '\\\\.\\\\/check\\\\.js(\\\\?v=[0-9a-f]+)?'/,\\\"from './check.js?v=\\\"+h+\\\"'\\\"))\""
   },
   "dependencies": {
     "@noble/hashes": "2.0.1",

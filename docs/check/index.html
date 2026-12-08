@@ -83,12 +83,12 @@
 <body>
 <main>
 <header>
-  <h1>自己申告の確認<small>リレーが出す NIP-66 の自己申告を集め、NIP-11 の self と照らして確かめる</small></h1>
+  <h1>自己申告の確認<small>リレーの運営者が出している申告（NIP-66）を表示します。NIP-11 の self の鍵で署名されたものだけを使います</small></h1>
   <div class="live"><span class="dot" id="dot"></span><span id="status">読み込み中…</span></div>
 </header>
 
 <div class="summary">
-  <div class="stat"><b id="s-ok">–</b><span>本物の申告</span></div>
+  <div class="stat"><b id="s-ok">–</b><span>申告しているリレー</span></div>
   <div class="stat"><b id="s-load">–</b><span>平均の負荷</span></div>
   <div class="stat"><b id="s-reach">–</b><span>申告が届いているリレー</span></div>
   <div class="stat"><b id="s-age">–</b><span>一番新しい申告</span></div>
@@ -104,7 +104,7 @@
 
 <form id="f">
   <div><label for="relays">申告を読むリレー</label><input id="relays" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io, wss://yabu.me, wss://nos.lol"></div>
-  <div><label for="targets">確かめるリレー（空ならすべて／#jp-cluster でクラスタ）</label><input id="targets" value="wss://r.kojira.io, wss://x.kojira.io, wss://n.kojira.io"></div>
+  <div><label for="targets">確かめるリレー（空ならすべて／#jp-cluster でクラスタ）</label><input id="targets" value="" placeholder="空なら、見つかったリレーすべて"></div>
   <button id="go">確認する</button>
 </form>
 
@@ -263,13 +263,8 @@ async function run(ev) {
   const getNip11 = (u) => { if (!nip11.has(u)) nip11.set(u, fetchNip11(u)); return nip11.get(u); };
   const results = await Promise.all([...byKey.values()].map(async (e) => ({ e, v: await verifyOperatorReport(e, getNip11) })));
   const urlOf = (e) => normalizeRelayUrl(e.tags.find((t) => t[0] === 'd')[1]);
-  const okUrls = new Set(results.filter((r) => r.v.ok).map((r) => r.v.report.url));
-  const failSeen = new Set();
-  // urls asked for but with no report at all
-  const rows = results.filter((r) => {
-    if (r.v.ok) return true;
-    const u = urlOf(r.e); if (okUrls.has(u) || failSeen.has(u)) return false; failSeen.add(u); return true;
-  });
+  // only reports signed by the relay's own NIP-11 self key; anything else is not shown
+  const rows = results.filter((r) => r.v.ok);
   const signers = [...new Set(results.filter((r) => r.v.ok).map((r) => r.e.pubkey))];
   const freq = new Map();
   if (signers.length) for (const a of (await queryOnce(relays, { kinds: [KIND_ANNOUNCE], authors: signers }).catch(() => [])).sort((x, y) => x.created_at - y.created_at)) {
@@ -277,27 +272,24 @@ async function run(ev) {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  rows.sort((a, b) => (a.v.ok === b.v.ok ? urlOf(a.e).localeCompare(urlOf(b.e)) : a.v.ok ? -1 : 1));
+  rows.sort((a, b) => urlOf(a.e).localeCompare(urlOf(b.e)));
   const reportsByUrl = new Map();
   const cards = [];
   const allReach = new Set();
   let newest = Infinity, loads = [];
   for (const { e, v } of rows) {
-    const url = v.ok ? v.report.url : urlOf(e);
+    const url = v.report.url;
     const age = now - e.created_at, f = freq.get(e.pubkey) ?? 300, stale = age > 2 * f;
     const doc = await nip11.get(url)?.catch(() => null);
     const seen = seenAt.get(e.id) ?? new Set();
     for (const s of seen) allReach.add(s);
-    let h = `<div class="card ${v.ok && !stale ? '' : 'ng'}" style="--c:${v.ok ? (stale ? 'var(--warn)' : loadColor(v.report.load ?? 0)) : 'var(--bad)'}">
+    let h = `<div class="card ${stale ? 'ng' : ''}" style="--c:${stale ? 'var(--warn)' : loadColor(v.report.load ?? 0)}">
       <div class="top">
         ${doc?.icon ? `<img class="icon" src="${esc(doc.icon)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="icon"></div>'}
         <div class="name"><b>${esc(doc?.name || host(url))}</b><span>${esc(host(url))}${doc?.software ? ' ・ ' + esc(doc.software.replace(/^(git\+)?https:\/\/github.com\//, '').replace(/\.git$/, '')) : ''}</span></div>
-        <span class="verdict ${!v.ok ? 'v-ng' : stale ? 'v-old' : 'v-ok'}">${!v.ok ? '確認できない' : stale ? '古い' : '本物'}</span>
+        ${stale ? '<span class="verdict v-old">古い</span>' : ''}
       </div>`;
-    if (!v.ok) {
-      const why = { 'pubkey is not nip11 self': 'NIP-11 の self と署名の鍵が違う（監視サービスなど第三者の 30166 だけが見つかった）', 'no self in nip11': 'NIP-11 に self がない', signature: '署名が正しくない' }[v.reason] ?? v.reason;
-      h += `<div class="why">${esc(why)}</div>`;
-    } else {
+    {
       const r = v.report;
       if (!stale) { reportsByUrl.set(r.url, r); if (r.load !== null) { loads.push(r.load); remember(r.url, e.created_at, r.load); } newest = Math.min(newest, age); }
       h += `<div class="mid">${gauge(r.load)}<div class="uses">${USES.map(([k, label, icon]) => {
@@ -313,10 +305,10 @@ async function run(ev) {
     h += `<details><summary>イベントを見る</summary><pre>${esc(JSON.stringify(e, null, 2))}</pre></details></div>`;
     cards.push(h);
   }
-  $('out').innerHTML = cards.join('') || '<p style="color:var(--dim)">申告が見つかりませんでした。</p>';
+  $('out').innerHTML = cards.join('') || '<p style="color:var(--dim)">運営者の申告が見つかりませんでした。</p>';
 
-  const okN = rows.filter((r) => r.v.ok).length;
-  $('s-ok').textContent = `${okN} / ${rows.length}`;
+  const okN = rows.length;
+  $('s-ok').textContent = String(okN);
   const avg = loads.length ? loads.reduce((a, b) => a + b, 0) / loads.length : null;
   $('s-load').textContent = avg === null ? '–' : Math.round(avg);
   $('s-load').style.color = avg === null ? '' : loadColor(avg);

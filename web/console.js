@@ -7,6 +7,7 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 export * from '../src/report.js';
 export * from '../src/cluster.js';
 export * from '../src/governance.js';
+export * from '../src/audit.js';
 export { finalizeEvent, generateSecretKey, getPublicKey, BunkerSigner, parseBunkerInput, npubEncode, nip19decode, bytesToHex, hexToBytes };
 
 const pool = new SimplePool();

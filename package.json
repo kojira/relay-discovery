@@ -12,7 +12,8 @@
     "rd-reporter": "bin/reporter.js",
     "rd-cluster-agent": "bin/cluster-agent.js",
     "rd-cluster-filter": "bin/cluster-filter.js",
-    "rd-auditor": "bin/auditor.js"
+    "rd-auditor": "bin/auditor.js",
+    "rd-word-filter": "bin/word-filter.js"
   },
   "exports": {
     ".": "./src/index.js"

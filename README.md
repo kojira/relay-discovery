@@ -15,6 +15,7 @@ events, so that a phone can stay on three of them.
 | --- | --- |
 | `bin/reporter.js` | Publishes this relay's operator report (kind 30166) and announcement (kind 10166) every `frequency` seconds, signed by the relay's NIP-11 `self` key. Load comes from strfry `/metrics` or nostrfy stats. |
 | `bin/cluster-agent.js` | Reads verified reports, finds mutual peers, writes a strfry router config that pulls `#C`-tagged events from them, and runs `strfry sync` to fill gaps. |
+| `bin/word-filter.js` | Write-policy plugin (strfry `relay.writePolicy.plugin`, or nostrfy `relay.write_policy_plugin` on a build with plugin support) that drops events whose content or `r` tags contain a muted word, URL or `/regex/`. The list file is re-read on change. `--next "<cmd>"` chains another plugin. |
 | `bin/cluster-filter.js` | strfry plugin for the pulled events: checks the cluster tag, the ban list and a per-author limit, drops protected (`-`) and expired events. |
 
 The library (`src/index.js`) has the same pieces for clients: building and

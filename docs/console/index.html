@@ -349,7 +349,7 @@ function checksHtml(policy, f) {
 function renderCluster() {
   const { policy, res, facts, opOf } = current;
   const memberOps = new Set(res.members.map(opOf).filter(Boolean));
-  const iAmMemberOp = memberOps.has(signer.pubkey);
+  const iAmMemberOp = memberOps.has(signer.pubkey) && !!signer.sign; // view-only login cannot sign
   let h = `<div class="panel"><h3 style="margin-top:0">${esc(policy.name)} <span class="muted">版 ${policy.version} ・ 作成 ${esc(rd.npubEncode(policy.founder).slice(0, 14))}…</span></h3>
     <p class="muted">${esc(policy.purpose)}</p>
     <table class="cond"><tr><th colspan="2">加入の条件</th></tr>
@@ -389,7 +389,7 @@ function renderCluster() {
       <div class="row" style="margin:6px 0">賛成 <span class="bar"><i style="width:${Math.min(100, (p.yes / p.voters) * 100)}%"></i></span> ${p.yes} / ${p.voters}（可決に ${need}）　反対 ${p.no}</div>
       ${p.action === 'admit' ? checksHtml(policy, facts.get(p.relay)) + auditLine(facts.get(p.relay)) : ''}
       <p class="muted" style="margin:6px 0 0">「?」は、まだ測れていない条件です（稼働率と稼働実績は、メンバーの測定が期間分たまると出ます）。</p>
-      ${memberOps.has(signer.pubkey) ? `<div class="row" style="margin-top:8px"><button class="yes" data-vote="yes" data-poll="${esc(p.id)}">賛成</button><button class="no" data-vote="no" data-poll="${esc(p.id)}">反対</button><span class="muted">${mine ? `あなたの票：${mine === 'yes' ? '賛成' : '反対'}（期間中は変えられます）` : 'まだ投票していません'}</span></div>` : '<p class="muted">投票できるのは、メンバーの運営者だけです。</p>'}
+      ${iAmMemberOp ? `<div class="row" style="margin-top:8px"><button class="yes" data-vote="yes" data-poll="${esc(p.id)}">賛成</button><button class="no" data-vote="no" data-poll="${esc(p.id)}">反対</button><span class="muted">${mine ? `あなたの票：${mine === 'yes' ? '賛成' : '反対'}（期間中は変えられます）` : 'まだ投票していません'}</span></div>` : '<p class="muted">投票できるのは、メンバーの運営者だけです。</p>'}
     </div>`;
   }
   // applicants

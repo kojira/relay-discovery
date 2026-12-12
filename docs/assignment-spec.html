@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>接続先の割り当てと接続チケット（仕様の下書き）</title>
+<style>
+  :root { --fg:#1c2430; --dim:#5b6878; --line:#d9e0e8; --soft:#f4f7fa; --acc:#1f6feb; --ok:#1a7f37; --warn:#b35900; --bad:#c62828; --pur:#7a3fc4; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--fg); background:#fff; font:16px/1.85 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:34px 20px 70px; }
+  .status { display:inline-block; font-size:12px; font-weight:700; color:var(--warn); border:1px solid var(--warn); border-radius:4px; padding:1px 8px; }
+  h1 { font-size:26px; line-height:1.4; margin:10px 0 8px; }
+  .lead { color:var(--dim); margin:0; }
+  nav.toc { background:var(--soft); border-radius:8px; padding:12px 18px; margin:22px 0 6px; font-size:14px; }
+  nav.toc ol { margin:0; padding-left:20px; columns:2; column-gap:28px; }
+  nav.toc a { color:var(--acc); text-decoration:none; }
+  h2 { font-size:21px; margin:46px 0 10px; padding-top:6px; border-top:3px solid var(--fg); }
+  h3 { font-size:17px; margin:24px 0 6px; }
+  p { margin:10px 0; } ul, ol { padding-left:22px; } li { margin:5px 0; }
+  code { font:13.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace; background:var(--soft); border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+  pre { background:#0f1720; color:#dce6f2; border-radius:8px; padding:14px 16px; overflow-x:auto; font:13px/1.6 ui-monospace,"SF Mono",Menlo,monospace; }
+  pre .c { color:#7f93a8; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:12px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .wrap { overflow-x:auto; }
+  figure { margin:18px 0; } figure svg { width:100%; height:auto; display:block; }
+  figcaption { font-size:13px; color:var(--dim); text-align:center; margin-top:6px; }
+  .note { border-left:4px solid var(--acc); background:#f0f6ff; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .must { border-left:4px solid var(--ok); background:#f2faf4; padding:10px 16px; border-radius:0 6px 6px 0; margin:16px 0; }
+  .tbd { display:inline-block; font-size:11.5px; font-weight:700; color:var(--warn); border:1px solid var(--warn); border-radius:4px; padding:0 6px; margin-left:4px; vertical-align:1px; }
+  @media (max-width:640px) { body { font-size:15px; } h1 { font-size:22px; } nav.toc ol { columns:1; } }
+</style>
+</head>
+<body>
+<main>
+<span class="status">仕様の下書き・2026-12-12</span>
+<h1>接続先の割り当てと接続チケット</h1>
+<p class="lead">クライアントが「いまどのリレーにつなぐべきか」を、公開されている記録と自分の npub から機械的に決め、その結果を「接続チケット」として残すための仕様です。中心になるサーバーや管理者は置きません。<span class="tbd">仮</span> の付いた数値は、仮の値です。</p>
+
+<nav class="toc"><ol>
+  <li><a href="#goal">目的</a></li>
+  <li><a href="#overview">全体の流れ</a></li>
+  <li><a href="#inputs">使う記録</a></li>
+  <li><a href="#eligible">候補にできるリレー</a></li>
+  <li><a href="#weight">重み</a></li>
+  <li><a href="#assign">割り当ての計算</a></li>
+  <li><a href="#stable">変わりすぎないための決まり</a></li>
+  <li><a href="#ticket">接続チケット</a></li>
+  <li><a href="#relay">リレー側の扱い</a></li>
+  <li><a href="#digest">まとめの発信（任意）</a></li>
+  <li><a href="#attack">ずるへの備え</a></li>
+  <li><a href="#params">仮の値の一覧</a></li>
+</ol></nav>
+
+<h2 id="goal">1. 目的</h2>
+<ul>
+  <li><b>ばらける</b>：利用者が、同じリレーに集中しない。空いていて調子のよいリレーほど多く割り当てられる。</li>
+  <li><b>同じ結果になる</b>：同じ記録と同じ npub からは、誰が計算しても同じ接続先になる。なので、他人が検算できる。</li>
+  <li><b>変わりすぎない</b>：記録が少し動いただけで、接続先が入れ替わらない。止まったリレーの利用者だけが移る。</li>
+  <li><b>止まらない</b>：記録が取れなくても、クライアントは今までどおり NIP-65 のリレー一覧で動ける。</li>
+  <li><b>強制しない</b>：割り当てはおすすめで、リレーは混んでいるときだけ、チケットを持つ利用者を優先してよい。</li>
+</ul>
+
+<h2 id="overview">2. 全体の流れ</h2>
+<figure>
+<svg viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif" role="img" aria-label="割り当ての流れ">
+  <rect width="760" height="330" rx="14" fill="#f8fafc"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1f6feb"/></marker></defs>
+  <g font-size="14">
+    <rect x="20" y="30" width="200" height="54" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="120" y="53" text-anchor="middle" font-weight="700">自己申告</text><text x="120" y="73" text-anchor="middle" font-size="12" fill="#5b6878">30166（リレー自身）</text>
+    <rect x="20" y="100" width="200" height="54" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="120" y="123" text-anchor="middle" font-weight="700">稼働の記録</text><text x="120" y="143" text-anchor="middle" font-size="12" fill="#5b6878">30167（ほかのリレーが測定）</text>
+    <rect x="20" y="170" width="200" height="54" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="120" y="193" text-anchor="middle" font-weight="700">クラスタのポリシー</text><text x="120" y="213" text-anchor="middle" font-size="12" fill="#5b6878">31166（任意）</text>
+    <rect x="20" y="240" width="200" height="54" rx="10" fill="#fff" stroke="#7a3fc4" stroke-width="2"/><text x="120" y="263" text-anchor="middle" font-weight="700">自分の npub</text><text x="120" y="283" text-anchor="middle" font-size="12" fill="#5b6878">＋ 用途・国</text>
+    <rect x="290" y="120" width="190" height="90" rx="12" fill="#eef4ff" stroke="#1f6feb" stroke-width="2.5"/><text x="385" y="155" text-anchor="middle" font-weight="700">クライアントが計算</text><text x="385" y="177" text-anchor="middle" font-size="12" fill="#5b6878">候補 → 重み →</text><text x="385" y="195" text-anchor="middle" font-size="12" fill="#5b6878">重み付きランデブー</text>
+    <rect x="550" y="70" width="190" height="64" rx="10" fill="#fff" stroke="#1a7f37" stroke-width="2.5"/><text x="645" y="97" text-anchor="middle" font-weight="700">接続チケット</text><text x="645" y="119" text-anchor="middle" font-size="12" fill="#5b6878">本人が署名して公開</text>
+    <rect x="550" y="190" width="190" height="64" rx="10" fill="#fff" stroke="#1c2430" stroke-width="2"/><text x="645" y="217" text-anchor="middle" font-weight="700">割り当てられたリレー</text><text x="645" y="239" text-anchor="middle" font-size="12" fill="#5b6878">2〜3台につなぐ</text>
+  </g>
+  <g stroke="#1f6feb" stroke-width="2" fill="none">
+    <path d="M222,57 C260,57 260,140 286,150" marker-end="url(#a)"/><path d="M222,127 L286,158" marker-end="url(#a)"/>
+    <path d="M222,197 L286,175" marker-end="url(#a)"/><path d="M222,267 C260,267 260,200 286,190" marker-end="url(#a)"/>
+    <path d="M482,150 L546,110" marker-end="url(#a)"/><path d="M482,180 L546,215" marker-end="url(#a)"/>
+    <path d="M645,136 L645,186" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  </g>
+  <text x="652" y="166" font-size="12" fill="#1f6feb">混雑時に提示</text>
+</svg>
+<figcaption>図1　記録はすべて公開のイベント。計算はクライアントの中で行い、結果を接続チケットとして残す。</figcaption>
+</figure>
+
+<h2 id="inputs">3. 使う記録</h2>
+<div class="wrap"><table>
+<tr><th>記録</th><th>だれが署名</th><th>使う中身</th></tr>
+<tr><td>自己申告（kind 30166）</td><td>リレー自身（NIP-11 の <code>self</code>）</td><td>負荷 <code>load</code>、受ける用途 <code>U</code>、受ける国 <code>accept-country</code>、上限 <code>limit</code>、クラスタ <code>C</code></td></tr>
+<tr><td>稼働の記録（kind 30167）</td><td>測った側のリレー（その NIP-11 の <code>self</code>）</td><td>5分ごとの接続の成否と応答時間（直近7日）</td></tr>
+<tr><td>クラスタのポリシー（kind 31166）と投票（NIP-88）</td><td>作成者、メンバーの運営者</td><td>メンバーの一覧。クラスタ内で割り当てるときだけ使う</td></tr>
+</table></div>
+<p>どれも、署名した鍵が NIP-11 の <code>self</code>（リレーの記録）や運営者の <code>pubkey</code> と一致するものだけを使う。読む先は、利用者がふだん使うリレーと、自己申告に書かれた出し先。</p>
+
+<h2 id="eligible">4. 候補にできるリレー</h2>
+<p>次のすべてを満たすリレーだけを候補にする。</p>
+<ol>
+  <li>本物の自己申告がある（署名が NIP-11 の <code>self</code> と一致）。間隔の2倍より古くない。</li>
+  <li>求める用途を受けていて、断っていない（例：普通の投稿なら <code>social</code>）。</li>
+  <li>利用者の国を受けている（<code>accept-country</code> がないなら、どこからでも受ける）。</li>
+  <li>負荷が 80 未満。</li>
+  <li><b>外からの測定がある</b>：自分以外の1台以上が測っていて、直近24時間の稼働率 <span class="tbd">仮</span> が 95% 以上 <span class="tbd">仮</span>。</li>
+  <li>クラスタ内で割り当てる場合は、そのクラスタのメンバーであること。</li>
+</ol>
+<div class="note">候補が足りない（必要な台数より少ない）ときは、5番の測定の条件だけをゆるめる。それでも足りなければ、NIP-65 のリレー一覧にもどる。</div>
+
+<h2 id="weight">5. 重み</h2>
+<p>候補ごとに、割り当てられやすさの重み <code>w</code> を決める。重みが2倍なら、割り当てられる利用者もおよそ2倍になる。</p>
+<pre>w = 稼働 × 空き × 速さ
+  稼働 = (外から測った24時間の稼働率 − 0.95) / 0.05     <span class="c">// 95%→0、100%→1</span>
+  空き = (100 − 負荷) / 100                                <span class="c">// 負荷0→1、負荷80→0.2</span>
+  速さ = 1 / (1 + 応答時間の中央値ms / 500)              <span class="c">// 0ms→1、500ms→0.5</span></pre>
+<ul>
+  <li>稼働率は、測った各リレーの値のうち、低いほうの中央値を使う（1台が甘く測っても上がらない）。</li>
+  <li>負荷は、自己申告の値をそのまま使う。外から測れないので、稼働の記録と食い違うリレー（申告は空いているのに応答が遅い、など）は、速さの項で下がる。</li>
+  <li><b>重みは段階に丸める</b>（§7）。</li>
+</ul>
+
+<h2 id="assign">6. 割り当ての計算</h2>
+<p>重み付きランデブーハッシュ（重み付き HRW）を使う。npub ごとに、候補ひとつずつの点数を出し、点数の高いほうから <code>k</code> 台 <span class="tbd">仮：3</span> を選ぶ。</p>
+<pre>for each 候補リレー r:
+    h = sha256( "rd-assign" || npub(hex) || 範囲 || r の URL )
+    u = (h の先頭 8 バイトを整数にしたもの + 1) / (2^64 + 1)      <span class="c">// 0 &lt; u &lt; 1</span>
+    点数(r) = w(r) / −ln(u)
+選ぶ = 点数の高い順に k 台</pre>
+<ul>
+  <li><b>範囲</b>：クラスタ内で割り当てるならクラスタ名（例：<code>jp-cluster</code>）、そうでなければ用途名（例：<code>social</code>）。同じ npub でも、範囲ごとに別の割り当てになる。</li>
+  <li>重みに比例して、利用者がばらける。</li>
+  <li>リレーが1台消えても、そのリレーを使っていた利用者だけが、次の点数のリレーに移る。ほかの利用者は動かない。</li>
+  <li>同じ記録と同じ npub からは、誰が計算しても同じ結果になる。</li>
+</ul>
+
+<h2 id="stable">7. 変わりすぎないための決まり</h2>
+<p>記録は5分ごとに動くので、そのまま使うと接続先が入れ替わり続ける。次の3つで抑える。</p>
+<ol>
+  <li><b>重みを段階に丸める</b>：<code>w</code> を 0.25 刻み <span class="tbd">仮</span> の段階に丸めてから計算する。小さな揺れでは結果が変わらない。</li>
+  <li><b>チケットの有効期限</b>：一度決めた割り当ては、期限（24時間 <span class="tbd">仮</span>）まで使い続ける。</li>
+  <li><b>期限前に変えるのは、次のときだけ</b>：
+    <ul>
+      <li>割り当てたリレーが、候補の条件（§4）を満たさなくなった（止まった、負荷80以上、など）。</li>
+      <li>そのリレーから、<code>rate-limited:</code> や <code>blocked:</code> を続けて受けた。</li>
+    </ul>
+    このときは、外れたリレーだけを入れ替える（残りはそのまま）。</li>
+</ol>
+
+<h2 id="ticket">8. 接続チケット</h2>
+<p>計算の結果を、利用者が自分の鍵で署名して公開するイベント。<b>kind 30168</b> <span class="tbd">仮</span>（置き換え可能、<code>d</code> は範囲）。</p>
+<pre>{
+  "kind": 30168,
+  "pubkey": "&lt;利用者&gt;",
+  "tags": [
+    ["d", "jp-cluster"],                        <span class="c">// 範囲</span>
+    ["relay", "wss://x.kojira.io/"],             <span class="c">// 割り当てられたリレー（点数の高い順）</span>
+    ["relay", "wss://r.kojira.io/"],
+    ["relay", "wss://n.kojira.io/"],
+    ["basis", "&lt;記録の時刻&gt;", "&lt;候補と丸めた重みの一覧のハッシュ&gt;"],
+    ["expiration", "&lt;作成から24時間後&gt;"]       <span class="c">// NIP-40</span>
+  ],
+  "content": ""
+}</pre>
+<ul>
+  <li><b>何のためにあるか</b>
+    <ul>
+      <li>利用者の端末が、次に起動したときに同じ接続先を使う（記録を読み直さずに済む）。</li>
+      <li>リレーが、混んでいるときに「この利用者はうちに割り当てられている」と分かる（§9）。</li>
+      <li>他人が、計算が正しいかを検算できる。<code>basis</code> の時刻の記録を集めれば、同じ結果になるはず。</li>
+    </ul></li>
+  <li><b>NIP-65 との関係</b>：チケットは NIP-65 の代わりではない。クライアントは、割り当てられたリレーを NIP-65 のリレー一覧（書き込み先）にも入れてよい。そうすると、フォロワーも同じリレーで読める。クラスタ内なら、メンバーどうしで投稿が行き渡るので、フォロワーはどのメンバーから読んでもよい。</li>
+  <li>チケットは任意。出さないクライアントも、§6 の計算で接続先を決めてよい。</li>
+</ul>
+
+<h2 id="relay">9. リレー側の扱い</h2>
+<p>リレーは、ふだんはチケットを見なくてよい。<b>混んでいるとき（負荷80以上）だけ</b>、次のようにしてよい。</p>
+<ol>
+  <li>NIP-42 で認証した利用者の、有効なチケット（期限内で、自分が <code>relay</code> に入っているもの）を探す。</li>
+  <li>チケットのある利用者は、ふだんどおり受ける。</li>
+  <li>チケットのない利用者や、ほかのリレーに割り当てられている利用者は、新しい接続や書き込みを <code>rate-limited: please use your assigned relays</code> で断ってよい。</li>
+</ol>
+<div class="must">リレーは、チケットがないことだけを理由に、混んでいないときに断ってはいけない。チケットは「混雑時の優先券」であって、入場券ではない。</div>
+<p>検算（チケットの割り当てが正しいかの確認）は、リレーには求めない。手間がかかるうえ、利用者が自分に都合のよいリレーを書いても、得られるのは混雑時の優先だけで、そのリレーの上限（作者ごと、接続元ごと）はそのままかかるため。検算したいリレーは、<code>basis</code> から確かめてよい。</p>
+
+<h2 id="digest">10. まとめの発信（任意）</h2>
+<p>記録を集めて計算するのが重いクライアント（古い端末、ブラウザ拡張など）のために、誰でも「いまの候補と重み」をまとめて発信してよい。<b>kind 30169</b> <span class="tbd">仮</span>、<code>d</code> は範囲。</p>
+<pre>["d", "jp-cluster"],
+["basis", "&lt;記録の時刻&gt;", "&lt;一覧のハッシュ&gt;"],
+["candidate", "wss://x.kojira.io/", "1.00"],     <span class="c">// 丸めた重み</span>
+["candidate", "wss://r.kojira.io/", "0.75"],
+["expiration", "&lt;1時間後&gt;"]</pre>
+<ul>
+  <li>まとめは「計算の途中の結果」で、割り当てそのものではない。クライアントは、まとめの候補と重みに §6 を当てて、自分の割り当てを出す。</li>
+  <li>まとめは、公開の記録から誰でも作り直せる。なので、ずるをしたまとめは検算で見つかる。</li>
+  <li>クライアントは、2つ以上のまとめが一致するときだけ使うか、自分で計算した結果と照らす。まとめを1つだけ信じてはいけない。</li>
+  <li>まとめを出す役は、リレーの auditor でもよいし、別のサービスでもよい。誰かが止めても、クライアントは自分で計算できる。</li>
+</ul>
+
+<h2 id="attack">11. ずるへの備え</h2>
+<div class="wrap"><table>
+<tr><th>ずる</th><th>起きること</th><th>備え</th></tr>
+<tr><td>リレーが負荷を低く申告する</td><td>利用者が集まりすぎる</td><td>速さの項（外から測った応答時間）で下がる。集まりすぎれば応答が遅くなり、重みが自然に下がる。</td></tr>
+<tr><td>測る側のリレーが、甘い（または厳しい）稼働の記録を出す</td><td>特定のリレーの重みが動く</td><td>測った値の、低いほうの中央値を使う。測る側が1台だけのときは、その結果を「暫定」として扱う（§4 の5番の条件を満たすには、自分以外の測定が要る）。</td></tr>
+<tr><td>利用者が npub を作り直して、よいリレーを引き当てる</td><td>そのリレーが混む</td><td>引き当ての確率は重みに比例するだけなので、npub を大量に作っても全体の偏りは変わらない。混雑時の優先も、そのリレーの上限は変えない。</td></tr>
+<tr><td>利用者が、計算と違うリレーをチケットに書く</td><td>混雑時に優先を不当に得る</td><td>検算したいリレーは <code>basis</code> から確かめられる。得られるのは優先だけで、上限は変わらない。</td></tr>
+<tr><td>偽のまとめを出す</td><td>まとめに頼るクライアントの割り当てがゆがむ</td><td>まとめは2つ以上の一致か、自前の計算と照らしてから使う。</td></tr>
+</table></div>
+
+<h2 id="params">12. 仮の値の一覧</h2>
+<div class="wrap"><table>
+<tr><th>値</th><th>仮の値</th><th>どこで使う</th></tr>
+<tr><td>1人あたりのリレー数 <code>k</code></td><td>3</td><td>§6</td></tr>
+<tr><td>候補にする稼働率</td><td>直近24時間で 95% 以上</td><td>§4、§5</td></tr>
+<tr><td>応答時間の基準</td><td>500ms で重みが半分</td><td>§5</td></tr>
+<tr><td>重みの段階</td><td>0.25 刻み</td><td>§7</td></tr>
+<tr><td>チケットの有効期限</td><td>24時間</td><td>§7、§8</td></tr>
+<tr><td>チケットの kind</td><td>30168</td><td>§8</td></tr>
+<tr><td>まとめの kind・期限</td><td>30169・1時間</td><td>§10</td></tr>
+<tr><td>混雑とみなす負荷</td><td>80 以上</td><td>§4、§9</td></tr>
+</table></div>
+</main>
+</body>
+</html>

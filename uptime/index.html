@@ -15,7 +15,8 @@
   .pick button { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:20px; padding:5px 12px; font:inherit; font-size:14px; cursor:pointer; }
   .pick button.on { border-color:var(--acc); background:rgba(88,166,255,.12); }
   .pick .add { display:flex; gap:6px; }
-  .pick input { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:20px; padding:5px 12px; font:13px ui-monospace,Menlo,monospace; width:220px; }
+  .pick .add { flex:1 1 220px; }
+  .pick input { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:20px; padding:5px 12px; font:13px ui-monospace,Menlo,monospace; width:100%; }
   .range { display:flex; gap:6px; margin:6px 0 0; }
   .range button { background:none; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:3px 10px; font:inherit; font-size:13px; cursor:pointer; }
   .range button.on { color:var(--fg); border-color:var(--acc); }
@@ -42,7 +43,7 @@
 <h1>リレーの稼働<small>ほかのリレーの auditor が、5分ごとに外から接続して測った記録です。リレー自身の申告ではありません。</small></h1>
 
 <div class="pick" id="pick"></div>
-<div class="range" id="range"></div>
+<div class="range"><span id="range"></span><span id="range-note" class="note" style="margin:0 0 0 8px;align-self:center"></span></div>
 <div id="status">読み込み中…</div>
 
 <div id="view" hidden>
@@ -120,10 +121,14 @@ function draw(target) {
   if (!hs.length) { $('view').hidden = true; $('status').textContent = `${host(target)} を測っている記録が見つかりません。`; return; }
   $('view').hidden = false; $('status').textContent = '';
   const now = Math.floor(Date.now() / 1000);
-  const t0 = now - range * 86400, t1 = now;
+  // start at the first measurement when the history is shorter than the range
+  const firstAt = Math.min(...hs.flatMap((h) => h.points.filter((p) => p.state !== 'none').map((p) => p.at)));
+  const t0 = Math.max(now - range * 86400, Number.isFinite(firstAt) ? firstAt - 1800 : now - range * 86400), t1 = now;
   const W = 900, L = 110, R = 10;
   const X = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R);
   const days = []; for (let d = Math.floor((t0 + JST) / 86400) * 86400 - JST; d <= t1; d += 86400) days.push(d);
+  const span = (t1 - t0) / 86400;
+  $('range-note').textContent = span < range - 0.1 ? `測定は ${fmt(Math.round(firstAt))} から（${span.toFixed(1)}日分）` : '';
   const inRange = (p) => p.at >= t0 && p.at <= t1 && p.state !== 'none';
   const all = hs.flatMap((h) => h.points.filter(inRange));
   const fails = all.filter((p) => p.state === 'fail');
@@ -175,6 +180,7 @@ function draw(target) {
   const ll = lp.length ? `<polyline fill="none" stroke="#3fb950" stroke-width="1.5" points="${lp.map(([t, v]) => `${X(t).toFixed(1)},${Y2(v).toFixed(1)}`).join(' ')}"/>` : `<text x="${(W / 2).toFixed(0)}" y="${H2 / 2}" font-size="13" fill="#8b98a8" text-anchor="middle">自己申告の負荷の記録がまだありません</text>`;
   $('g-load').innerHTML = `<svg viewBox="0 0 ${W} ${H2 + 40}">${lt}${ll}${dl.replaceAll(`y="${H + 32}"`, `y="${H2 + 32}"`)}</svg>`;
 
+  requestAnimationFrame(() => document.querySelectorAll('.scroll').forEach((el) => { el.scrollLeft = el.scrollWidth; }));
   $('monitors').innerHTML = hs.map((h) => {
     const pts = h.points.filter(inRange); const f = pts.filter((p) => p.state === 'fail').length;
     return `<li><b style="color:var(--fg)">${esc(host(h.monitor))}</b>：${pts.length}回測定、${f}回失敗（最終更新 ${fmt(h.at)}）</li>`;
@@ -187,10 +193,10 @@ async function start() {
   const q = new URLSearchParams(location.search);
   range = [1, 3, 7].includes(Number(q.get('days'))) ? Number(q.get('days')) : 7;
   $('pick').innerHTML = targets.map((u) => `<button data-u="${esc(u)}">${esc(host(u))}</button>`).join('') +
-    '<span class="add"><input id="other" placeholder="ほかのリレー（例：relay.example.com）"></span>';
+    '<span class="add"><input id="other" placeholder="ほかのリレー（URL を入れて Enter）" inputmode="url" autocapitalize="off"></span>';
   $('pick').querySelectorAll('button[data-u]').forEach((b) => b.onclick = () => draw(b.dataset.u));
   $('other').onkeydown = (e) => { if (e.key !== 'Enter') return; let u = e.target.value.trim(); if (!u) return; if (!/^wss?:\/\//.test(u)) u = 'wss://' + u; try { draw(rd.normalizeRelayUrl(u)); } catch {} };
-  $('range').innerHTML = [1, 3, 7].map((d) => `<button data-d="${d}" class="${d === range ? 'on' : ''}">${d}日</button>`).join('');
+  $('range').innerHTML = [1, 3, 7].map((d) => `<button data-d="${d}" class="${d === range ? 'on' : ''}">${d}日</button>`).join(' ');
   $('range').querySelectorAll('button').forEach((b) => b.onclick = () => { range = Number(b.dataset.d); $('range').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); if (current) draw(current); });
   let want = q.get('relay');
   if (want) { if (!/^wss?:\/\//.test(want)) want = 'wss://' + want; try { want = rd.normalizeRelayUrl(want); } catch { want = null; } }

@@ -71,3 +71,48 @@ export function aggregateAudits(audits, { window, now = Math.floor(Date.now() / 
     firstSeen: seen.length ? seen[Math.ceil((seen.length - 1) / 2)] : null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Uptime history (provisional kind 30167): one addressable event per measured
+// relay and monitor, d = relay url, holding the last days of checks.
+// content: {"v":1,"start":<unix>,"interval":<s>,"rtt":"<base64 u16 LE>","load":"<base64 u8>"}
+//   rtt slot: 0 = not checked, 1 = check failed, n >= 2 = ok, open RTT n-2 ms
+//   load slot: 255 = unknown, else the target's own verified operator-report load
+// Tags: ["d", url], ["monitor", <monitor relay url>] (its NIP-11 self signs the event)
+export const KIND_UPTIME_HISTORY = 30167;
+
+const b64 = (bytes) => (typeof Buffer !== 'undefined' ? Buffer.from(bytes).toString('base64') : btoa(String.fromCharCode(...bytes)));
+const unb64 = (s) => (typeof Buffer !== 'undefined' ? new Uint8Array(Buffer.from(s, 'base64')) : Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+
+/**
+ * @param {[number, number, number, number, number?][]} probes [at, ok, rttOpen, rttRead, load]
+ */
+export function encodeHistory(probes, { now, days = 7, interval = 300 }) {
+  const slots = Math.ceil((days * 86400) / interval);
+  const start = Math.floor(now / interval) * interval - (slots - 1) * interval;
+  const rtt = new Uint16Array(slots);
+  const load = new Uint8Array(slots).fill(255);
+  for (const [at, ok, rttOpen, , ld] of probes) {
+    const i = Math.floor((at - start) / interval);
+    if (i < 0 || i >= slots) continue;
+    rtt[i] = ok ? Math.min(65535, Math.max(0, rttOpen) + 2) : 1;
+    if (Number.isFinite(ld) && ld >= 0 && ld <= 100) load[i] = ld;
+  }
+  const le = new Uint8Array(slots * 2);
+  for (let i = 0; i < slots; i++) { le[2 * i] = rtt[i] & 255; le[2 * i + 1] = rtt[i] >> 8; }
+  return { v: 1, start, interval, rtt: b64(le), load: b64(load) };
+}
+
+/** Decode to [{at, state: 'none'|'fail'|'ok', rtt, load}] */
+export function decodeHistory(content) {
+  const h = typeof content === 'string' ? JSON.parse(content) : content;
+  if (h?.v !== 1 || !(h.interval > 0)) throw new Error('unknown history format');
+  const le = unb64(h.rtt), ld = unb64(h.load ?? '');
+  const out = [];
+  for (let i = 0; i < le.length / 2; i++) {
+    const v = le[2 * i] | (le[2 * i + 1] << 8);
+    const l = ld[i];
+    out.push({ at: h.start + i * h.interval, state: v === 0 ? 'none' : v === 1 ? 'fail' : 'ok', rtt: v >= 2 ? v - 2 : null, load: l !== undefined && l !== 255 ? l : null });
+  }
+  return out;
+}

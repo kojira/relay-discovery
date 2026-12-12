@@ -12,7 +12,8 @@ import { join, dirname } from 'node:path';
 import { finalizeEvent } from 'nostr-tools/pure';
 import { loadConfig, loadSecretKey, log } from '../src/config.js';
 import { KIND_DISCOVERY, normalizeRelayUrl } from '../src/report.js';
-import { buildAuditTags } from '../src/audit.js';
+import { buildAuditTags, encodeHistory, KIND_UPTIME_HISTORY } from '../src/audit.js';
+import { verifyOperatorReport, fetchNip11 } from '../src/report.js';
 import { probe, AuditStore } from '../src/audit-node.js';
 import { query, publish } from '../src/net.js';
 
@@ -46,10 +47,27 @@ async function targets() {
   return [...out].sort();
 }
 
+// latest verified operator-report load of each target, recorded with each check
+const nip11Cache = new Map();
+const nip11 = (u) => { if (!nip11Cache.has(u)) nip11Cache.set(u, fetchNip11(u).catch(() => null)); return nip11Cache.get(u); };
+setInterval(() => nip11Cache.clear(), 3600_000).unref();
+async function reportedLoads(list) {
+  const out = new Map();
+  try {
+    const evs = await query(cfg.readFrom, { kinds: [KIND_DISCOVERY], '#d': list, since: now() - 900 });
+    for (const e of evs.sort((a, b) => b.created_at - a.created_at)) {
+      const v = await verifyOperatorReport(e, nip11);
+      if (v.ok && !out.has(v.report.url) && v.report.load !== null) out.set(v.report.url, v.report.load);
+    }
+  } catch { /* loads are optional */ }
+  return out;
+}
+
 async function checkAll() {
   try { cfg = loadConfig(cfgPath); } catch (e) { log(`config not reloaded: ${e.message}`); }
   const list = await targets();
-  const results = await Promise.all(list.map((u) => probe(u)));
+  const [results, loads] = await Promise.all([Promise.all(list.map((u) => probe(u))), reportedLoads(list)]);
+  for (const r of results) r.load = loads.get(r.url);
   for (const r of results) store.add(r);
   store.save();
   const bad = results.filter((r) => !r.ok);
@@ -65,6 +83,15 @@ async function publishAll(list) {
     const res = await publish(cfg.publishTo, ev);
     const failed = res.filter((r) => !r.ok).length;
     if (failed) log(`audit of ${u} -> ${res.length - failed}/${res.length} relays`);
+  }
+  // uptime history: one addressable event per target with the last 7 days of checks
+  for (const u of list) {
+    const probes = store.state.probes[u] ?? [];
+    if (!probes.length) continue;
+    const ev = finalizeEvent({ kind: KIND_UPTIME_HISTORY, created_at: t, tags: [['d', u], ['monitor', cfg.relayUrl]],
+      content: JSON.stringify(encodeHistory(probes, { now: t })) }, sk);
+    if (dryRun) { console.log(JSON.stringify({ ...ev, content: ev.content.slice(0, 80) + '…' })); continue; }
+    await publish(cfg.publishTo, ev);
   }
   if (!dryRun) log(`published audits of ${list.length} relays`);
 }

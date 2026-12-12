@@ -64,3 +64,22 @@ test('latest audit per monitor wins', () => {
   const r = aggregateAudits([audit('a', now - 600, 50, 3600, 3600, 1), audit('a', now, 90, 3600, 3600, 1)], { window: 3600, now });
   assert.equal(r.uptime, 90);
 });
+
+import { encodeHistory, decodeHistory } from '../src/audit.js';
+test('uptime history round-trips: ok with rtt, fail, not checked, load', () => {
+  const now = 1_000_000_200;
+  const probes = [[now - 600, 1, 45, 10, 5], [now - 300, 0, -1, -1, -1], [now, 1, 70000, 1, 100]];
+  const h = encodeHistory(probes, { now, days: 1, interval: 300 });
+  const d = decodeHistory(JSON.stringify(h));
+  assert.equal(d.length, 288);
+  const last3 = d.slice(-3);
+  assert.deepEqual(last3.map((x) => x.state), ['ok', 'fail', 'ok']);
+  assert.equal(last3[0].rtt, 45);
+  assert.equal(last3[0].load, 5);
+  assert.equal(last3[1].load, null);
+  assert.equal(last3[2].rtt, 65533, 'rtt is capped');
+  assert.equal(d[0].state, 'none');
+  assert.ok(JSON.stringify(h).length < 2000);
+  // a week at 5-minute slots stays small
+  assert.ok(JSON.stringify(encodeHistory(probes, { now })).length < 12000);
+});

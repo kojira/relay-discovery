@@ -61,7 +61,7 @@ export class AuditStore {
 
   add(result) {
     const arr = (this.state.probes[result.url] ??= []);
-    arr.push([result.at, result.ok ? 1 : 0, result.rttOpen ?? -1, result.rttRead ?? -1]);
+    arr.push([result.at, result.ok ? 1 : 0, result.rttOpen ?? -1, result.rttRead ?? -1, Number.isFinite(result.load) ? result.load : -1]);
     const cutoff = result.at - this.keepSec;
     while (arr.length && arr[0][0] < cutoff) arr.shift();
   }

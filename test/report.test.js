@@ -88,3 +88,12 @@ test('operator p tag round-trips and is validated', () => {
   assert.equal(parseReport({ kind: 30166, pubkey: 'x', created_at: 1, content: '', tags }).operator, op);
   assert.throws(() => buildReportTags({ url: 'wss://a/', operator: 'npub1xyz' }));
 });
+
+test('normalizeRelayUrl accepts hosts without a scheme', () => {
+  assert.equal(normalizeRelayUrl('m.kojira.io'), 'wss://m.kojira.io/');
+  assert.equal(normalizeRelayUrl('  relay.example.com:7777 '), 'wss://relay.example.com:7777/');
+  assert.equal(normalizeRelayUrl('//relay.example.com/path'), 'wss://relay.example.com/path');
+  assert.equal(normalizeRelayUrl('ws://127.0.0.1:7777'), 'ws://127.0.0.1:7777/');
+  assert.throws(() => normalizeRelayUrl('https://relay.example.com'));
+  assert.throws(() => normalizeRelayUrl(''));
+});

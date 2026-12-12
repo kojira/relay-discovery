@@ -12,7 +12,11 @@ const CLUSTER_NAME = /^[a-z0-9-]{1,64}$/;
 
 /** Normalize a relay URL (RFC 3986 section 6, as NIP-66 asks for `d`). */
 export function normalizeRelayUrl(input) {
-  const u = new URL(input.trim());
+  let s = String(input ?? '').trim();
+  if (!s) throw new Error('not a relay url: (empty)');
+  // a bare host ("m.kojira.io", "host:7777") or a scheme-relative "//host" means wss://
+  if (!s.includes('://')) s = `wss://${s.replace(/^\/\//, '')}`;
+  const u = new URL(s);
   if (u.protocol !== 'wss:' && u.protocol !== 'ws:') throw new Error(`not a relay url: ${input}`);
   u.hash = '';
   u.search = '';

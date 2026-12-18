@@ -60,6 +60,9 @@ function currentReport() {
 async function report() {
   // re-read the config so that uses, limits and peers apply without a restart
   try { cfg = loadConfig(cfgPath); } catch (e) { log(`config not reloaded: ${e.message}`); }
+  // load caps can change too; they apply to the next samples
+  const caps = cfg.load?.caps ?? {};
+  if (JSON.stringify(caps) !== JSON.stringify(window.caps)) { log(`load caps changed: ${JSON.stringify(caps)}`); window.caps = caps; }
   await checkSelf(); // NIP-11 may have changed (e.g. operator pubkey added)
   const events = [signReport(currentReport(), sk), signAnnouncement(cfg.frequency, sk)];
   if (dryRun) {

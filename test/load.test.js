@@ -65,3 +65,13 @@ test('rejectRatio', () => {
   assert.equal(rejectRatio({ eventsIn: 0, rejected: 0 }, { eventsIn: 100, rejected: 5 }), 0.05);
   assert.equal(rejectRatio({ eventsIn: 0, rejected: 0 }, { eventsIn: 0, rejected: 0 }), null);
 });
+
+test('LoadWindow uses new caps for later samples', () => {
+  const w = new LoadWindow({ maxEventsPerSec: 100 }, { windowMs: 60_000 });
+  w.add({ at: 0, connections: 0, eventsIn: 0, accepted: 0, writeBusyUs: 0 });
+  w.add({ at: 10_000, connections: 0, eventsIn: 50, accepted: 50, writeBusyUs: 0 });
+  assert.equal(w.load(), 5);
+  w.caps = { maxEventsPerSec: 10 };
+  w.add({ at: 20_000, connections: 0, eventsIn: 100, accepted: 100, writeBusyUs: 0 });
+  assert.equal(w.load(), 50);
+});

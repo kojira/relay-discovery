@@ -10,7 +10,7 @@ test('renderRouterConfig writes one down stream per cluster with peers', () => {
   });
   assert.match(cfg, /cluster_jp_social \{/);
   assert.match(cfg, /dir = "down"/);
-  assert.match(cfg, /filter = \{\}/);
+  assert.match(cfg, /filter = \{"#C":\["jp-social"\]\}/);
   assert.match(cfg, /pluginDown = "\/opt\/rd\/bin\/cluster-filter.js --cluster jp-social"/);
   assert.match(cfg, /"wss:\/\/c.example\/"/);
   assert.doesNotMatch(cfg, /cluster_empty/);
@@ -24,20 +24,20 @@ const req = (tags, o = {}) => ({
   type: 'new', sourceType: 'Stream', sourceInfo: 'wss://b.example', event: { id: 'x', pubkey: 'p', kind: 1, tags }, ...o,
 });
 
-test('decide accepts events from peers, tagged or not, ephemeral included', () => {
+test('decide accepts events tagged for the cluster, ephemeral included', () => {
   assert.equal(decide(req([['C', 'jp']]), ctx()).action, 'accept');
-  assert.equal(decide(req([]), ctx()).action, 'accept');
-  assert.equal(decide(req([['C', 'other']]), ctx()).action, 'accept', 'the C tag does not decide copying');
-  const eph = req([]); eph.event.kind = 20001;
+  const eph = req([['C', 'jp']]); eph.event.kind = 20001;
   assert.equal(decide(eph, ctx()).action, 'accept');
   assert.match(decide(eph, ctx({ overEphemeral: () => true })).msg, /ephemeral total/);
-  assert.equal(decide(req([]), ctx({ overEphemeral: () => true })).action, 'accept', 'the ephemeral limit is for ephemeral kinds only');
-  const auth = req([]); auth.event.kind = 22242;
+  assert.equal(decide(req([['C', 'jp']]), ctx({ overEphemeral: () => true })).action, 'accept', 'the ephemeral limit is for ephemeral kinds only');
+  const auth = req([['C', 'jp']]); auth.event.kind = 22242;
   assert.match(decide(auth, ctx()).msg, /relay-local/);
 });
 
 test('decide rejects what the NIP says to reject', () => {
   const cases = [
+    [req([['C', 'other']]), 'not tagged'],
+    [req([]), 'not tagged'],
     [req([['C', 'jp'], ['-']]), 'protected'],
     [req([['C', 'jp'], ['expiration', '999']]), 'expired'],
     [req([['C', 'jp']], { sourceInfo: 'wss://evil.example' }), 'not a peer'],

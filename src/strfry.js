@@ -1,14 +1,15 @@
 // strfry integration: router config for cluster streams, and the decision
 // logic of the cluster-filter plugin (router pluginDown).
 
+import { CLUSTER_TAG } from './cluster.js';
+
 /**
- * What members copy from each other: every event, ephemeral ones included.
- * Users are spread over the members, so two users who talk may be on
- * different members; anything one writes must reach the other. The `C` tag is
- * not required, so that the cluster works before clients support it.
+ * What members copy from each other: events whose author addressed them to
+ * the cluster with ["C", <name>], ephemeral ones included. Untagged events are
+ * not copied: they could be anything, spam included.
  */
-export function copyFilter() {
-  return {};
+export function copyFilter(cluster) {
+  return { [`#${CLUSTER_TAG}`]: [cluster] };
 }
 
 /** Ephemeral kinds (NIP-01): copied live, with their own rate limit. */
@@ -79,6 +80,9 @@ export function decide(req, ctx) {
     return { action: 'shadowReject', msg: 'blocked: not a peer' };
   }
   const tags = Array.isArray(ev.tags) ? ev.tags : [];
+  if (!tags.some((t) => t[0] === CLUSTER_TAG && t[1] === ctx.cluster)) {
+    return { action: 'shadowReject', msg: 'blocked: not tagged for this cluster' };
+  }
   if (RELAY_LOCAL_KINDS.has(ev.kind)) return { action: 'shadowReject', msg: 'blocked: relay-local kind' };
   if (tags.some((t) => t[0] === '-')) return { action: 'shadowReject', msg: 'blocked: protected event' };
   // router and sync write straight to the DB, skipping the relay's own size checks

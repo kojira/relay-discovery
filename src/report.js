@@ -44,6 +44,8 @@ export function roundTo(value, step) {
  * @param {number[]} [r.nips]
  * @param {{name:string,peers:string[]}[]} [r.clusters]
  * @param {number} [r.loadStep] rounding step for load (default 5)
+ * @param {{eventsPerSec:number, connections:number}} [r.capacity] what the operator says the relay can take
+ *   (load 100 = this much); published as ["capacity", <events/s>, <connections>]
  */
 export function buildReportTags(r) {
   const tags = [['d', normalizeRelayUrl(r.url)]];
@@ -55,6 +57,11 @@ export function buildReportTags(r) {
   if (r.load !== undefined && r.load !== null) {
     const load = Math.min(100, Math.max(0, roundTo(r.load, r.loadStep ?? 5)));
     tags.push(['load', String(load)]);
+  }
+  if (r.capacity) {
+    const e = Math.round(r.capacity.eventsPerSec), c = Math.round(r.capacity.connections);
+    if (!(e > 0) || !(c > 0)) throw new Error('capacity needs positive eventsPerSec and connections');
+    tags.push(['capacity', String(e), String(c)]);
   }
   for (const l of r.limits ?? []) {
     if (!LIMIT_SCOPES.includes(l.scope)) throw new Error(`unknown limit scope: ${l.scope}`);
@@ -103,7 +110,7 @@ export function signAnnouncement(frequencySec, secretKey, createdAt = Math.floor
 /** Parse the tags of a 30166 event into a plain object. Unknown tags are ignored. */
 export function parseReport(event) {
   const out = {
-    url: null, pubkey: event.pubkey, createdAt: event.created_at, load: null, limits: [],
+    url: null, pubkey: event.pubkey, createdAt: event.created_at, load: null, capacity: null, limits: [],
     operator: null, uses: { accept: [], refuse: [] }, acceptCountries: [], nips: [], languages: [], clusters: new Map(),
   };
   for (const t of event.tags) {
@@ -113,6 +120,9 @@ export function parseReport(event) {
     } else if (name === 'load') {
       const v = Number(a);
       if (Number.isFinite(v) && v >= 0 && v <= 100) out.load = v;
+    } else if (name === 'capacity' && !out.capacity) {
+      const e = Number(a), c = Number(b);
+      if (Number.isInteger(e) && e > 0 && Number.isInteger(c) && c > 0) out.capacity = { eventsPerSec: e, connections: c };
     } else if (name === 'limit' && LIMIT_SCOPES.includes(a)) {
       const events = Number(b), seconds = Number(c);
       if (events > 0 && seconds > 0) out.limits.push({ scope: a, events, seconds });

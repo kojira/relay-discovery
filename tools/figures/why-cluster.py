@@ -290,5 +290,5 @@ html=f'''<!doctype html>
 </main>
 </body>
 </html>'''
-open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', '..', 'docs', 'why-cluster.html'),'w').write(html)
+open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', '..', 'drafts', 'why-cluster.html'),'w').write(html)
 print('ok', len(html))

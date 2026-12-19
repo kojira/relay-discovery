@@ -50,6 +50,32 @@ def fig1_after():
     b+=f'<text x="320" y="540" text-anchor="middle" font-size="21" font-weight="700" fill="{GREEN}">新しいリレーも、仲間に入れば同じ投稿を持つ</text>'
     return svg(640,570,b,"クラスタ：主要なリレーと新しいリレーが取り込み合い、同じ投稿を持つ")
 
+# ---------- Fig 0: today's replication web ----------
+def fig0():
+    W,H=900,520
+    b=defs()+f'<text x="{W/2}" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="{INK}">今：主要なリレーどうしが、投稿を全部写し合っている</text>'
+    pos={'wirednet':(150,150),'yabu.me':(450,150),'r.kojira.io':(450,330),'x.kojira.io':(150,330),'ydg':(720,270),'shino3':(720,400)}
+    def arrow(a,c,label,dy=0,col=RED,w=3.5):
+        (x1,y1),(x2,y2)=pos[a],pos[c]
+        import math
+        dx,dyy=x2-x1,y2-y1; L=math.hypot(dx,dyy); ux,uy=dx/L,dyy/L
+        sx,sy=x1+ux*85,y1+uy*30; ex,ey=x2-ux*85,y2-uy*30
+        mx,my=(sx+ex)/2,(sy+ey)/2+dy
+        return f'<line x1="{sx:.0f}" y1="{sy:.0f}" x2="{ex:.0f}" y2="{ey:.0f}" stroke="{col}" stroke-width="{w}" marker-end="url(#ar)"/><text x="{mx:.0f}" y="{my-8:.0f}" text-anchor="middle" font-size="15" fill="{col}" stroke="{SOFT}" stroke-width="5" paint-order="stroke">{label}</text>'
+    b=b.replace('fill="#1f6feb"/></marker>','fill="#c62828"/></marker>',1)
+    b+=arrow('wirednet','yabu.me','全部取り込み ※')
+    b+=arrow('yabu.me','r.kojira.io','全部押し込み（push）')
+    b+=arrow('wirednet','r.kojira.io','全部取り込み')
+    b+=arrow('r.kojira.io','x.kojira.io','全部取り込み')
+    b+=arrow('r.kojira.io','ydg','全部送る')
+    b+=arrow('r.kojira.io','shino3','全部送る')
+    for k,(x,y) in pos.items(): b+=relay(x,y,k,w=170,h=54,fs=19,stroke=BLUE if k=='yabu.me' else INK)
+    b+=f'<text x="450" y="196" text-anchor="middle" font-size="14" fill="{DIM}">「主に日本の利用者向けの集約リレー」</text>'
+    b+=f'<rect x="40" y="440" width="820" height="56" rx="10" fill="#fdeaea"/>'
+    b+=f'<text x="450" y="465" text-anchor="middle" font-size="18" font-weight="700" fill="{RED}">1か所に入ったものは、スパムもエフェメラルの洪水も、ほかのリレーへ流れる</text>'
+    b+=f'<text x="450" y="487" text-anchor="middle" font-size="14" fill="{DIM}">※ wirednet → yabu.me の取り込みは kojira の把握による（r 側からは見えない）</text>'
+    return svg(W,H,b,"今のリレーどうしの写し合い：wirednet から yabu.me と r へ、yabu.me から r へ push、r から x・ydg・shino3 へ")
+
 # ---------- Fig 2: outage ----------
 def users_row(y,assign,colors,dead_idx=None,moved=None):
     s=''; n=len(assign)
@@ -180,7 +206,7 @@ def fig4_after():
 import re
 def uniq(svgtext, k):
     return re.sub(r'(id="|url\(#)(ar|arg)\b', lambda m: m.group(1) + m.group(2) + '-' + k, svgtext)
-figs={k:uniq(v(),k) for k,v in dict(f1b=fig1_before,f1a=fig1_after,f2b=fig2_before,f2a=fig2_after,f3b=fig3_before,f3a=fig3_after,f5b=fig5_before,f5a=fig5_after,f4b=fig4_before,f4a=fig4_after).items()}
+figs={k:uniq(v(),k) for k,v in dict(f0=fig0,f1b=fig1_before,f1a=fig1_after,f2b=fig2_before,f2a=fig2_after,f3b=fig3_before,f3a=fig3_after,f5b=fig5_before,f5a=fig5_after,f4b=fig4_before,f4a=fig4_after).items()}
 
 html=f'''<!doctype html>
 <html lang="ja">
@@ -221,15 +247,17 @@ html=f'''<!doctype html>
 <main>
 <span class="status">下書き・未公開・2026-12-19</span>
 <h1>クラスタで何が変わるのか<br>今のつなぎ方と比べて</h1>
-<p class="lead">日本の Nostr の利用者が今どうリレーにつないでいるかを確かめたうえで、リレーどうしが「クラスタ」を組むと何が変わるのかを、図で比べます。</p>
+<p class="lead" style="font-size:19px;color:var(--fg);font-weight:700">クラスタは、ひとりひとりのリレー運営者の負荷を下げ、利用者になるべく長く安定した通信を提供するための仕組みです。</p>
+<p class="lead">日本の Nostr の利用者とリレーが今どうつながっているかを確かめたうえで、クラスタを組むと何が変わるのかを、図で比べます。</p>
 
 <div class="why"><b>クラスタをやる理由</b>
-<p>安定した接続を、なるべく長く続けられるようにするためです。主要なリレーの運営者がやめてしまうと、</p>
+<p><b>運営者の負荷を下げる</b>：今は、少数の主要なリレーの運営者が、ほぼ全員分の通信と、写し合いで流れてくるスパムやエフェメラルの洪水を負っています（§0・§0b）。クラスタでは、利用者がメンバーにばらけて割り当てられ、写すのも印付きの投稿だけなので、1人あたりの負担が下がります。</p>
+<p><b>なるべく長く安定した通信</b>：主要なリレーの運営者がやめてしまうと、</p>
 <ul>
   <li>利用者それぞれが代わりのリレーを探すことになり、書く先がばらばらになって、<b>互いの投稿が届きにくくなる</b>。</li>
   <li>そのリレーにあった<b>過去の投稿がなくなる</b>。</li>
 </ul>
-<p>これを防ぐために、運営者どうしが組んで同じ投稿を持ち合い、どれか1台がなくなっても、利用者と投稿がクラスタの中に残るようにします。</p></div>
+<p>これを防ぐために、運営者どうしが組んで同じ投稿を持ち合い、どれか1台がなくなっても、利用者と投稿がクラスタの中に残るようにします。運営者の負担が軽ければ、続けやすくもなります。</p></div>
 
 <h2><span class="n">0</span>今、日本の利用者はどうつないでいるか</h2>
 <p>直近30日に r.kojira.io で日本語を投稿した人のうち、リレー一覧（kind 10002）を出していた199人の一覧を集計しました（2026-12-19、ぴーこ2 調べ）。</p>
@@ -248,6 +276,22 @@ html=f'''<!doctype html>
 <tr><td>上の3台に加えて、海外の大きなリレー（nos.lol・damus など）も数えない場合</td><td>18%</td></tr>
 </table></div>
 <p class="src">199人のうち36人は、書き込み先が上の3台と海外の大きなリレーだけでした。国内の主要な3台がなくなり、海外のリレーに頼らないとすると、この36人には書き込み先が残りません。</p>
+
+<h2><span class="n">0b</span>今、リレーどうしはどうつながっているか</h2>
+<figure>{figs['f0']}</figure>
+<ul>
+  <li><b>yabu.me から r.kojira.io へ</b>、投稿が押し込まれて（push）同期されています。r.kojira.io が受ける書き込みの大半は、yabu.me から来ています（2026-12-19 の r の書き込みの記録では、8,761件のうち 7,247件、83% が yabu.me のアドレスから）。</li>
+  <li>r.kojira.io は、受けた投稿を<b>さらに別のリレーへ流しています</b>。ydg と shino3 へは全部を送り、x.kojira.io は r.kojira.io の全部を取り込んでいます。wirednet からも全部を取り込んでいます。</li>
+  <li><b>yabu.me は wirednet からも取り込んでいます</b>（yabu.me 自身も「主に日本の利用者向けの集約リレー」と名乗っています）。</li>
+  <li>どの写し合いも<b>全部</b>を写すので、1か所に入ったものは、つながった先のリレーへ順に流れていきます。</li>
+</ul>
+<h3>過去に起きたこと：エフェメラルの大量のトラフィック</h3>
+<ul>
+  <li>WebRTC のライブラリ（Trystero）が、公開リレーを接続の取り次ぎに使っていて、yabu.me もその決め打ちの一覧に入っていました。2026-08-28 には、x.kojira.io に毎秒4,000件のエフェメラルが届き、書き込みが返らなくなりました。</li>
+  <li>yabu.me に来たエフェメラルは、同期で r.kojira.io にも流れてきて、r.kojira.io も対応に追われました。今も r.kojira.io は、yabu.me のアドレスから来るエフェメラルを、まとめて捨てる設定にしています。</li>
+  <li>同じように、yabu.me 経由で届く DM のスパム（kind 4・1059）も、r.kojira.io では止めています（2026-11-04）。11月には、ほかで消したスパムが yabu.me 経由で r.kojira.io に流れてきていました。</li>
+</ul>
+<p>今の写し合いは、主要なリレーの投稿を互いに持ち合うという点では、クラスタと同じ役目をすでに果たしています。違うのは、<b>全部を写すこと</b>、<b>写す相手を運営者どうしの個別の設定で決めていて、外から見えないこと</b>、そして<b>1か所の負担や事故が、つながった先へそのまま流れること</b>です。</p>
 
 <h2><span class="n">1</span>少数のリレーへの集中</h2>
 <div class="pair">
@@ -280,7 +324,7 @@ html=f'''<!doctype html>
   <figure><span class="tag now">今</span>{figs['f5b']}</figure>
   <figure><span class="tag cl">クラスタ</span>{figs['f5a']}</figure>
 </div>
-<p>今、主要なリレーのあいだでは、投稿を全部写し合っているところがあります（例：r.kojira.io は wirednet の投稿を全部取り込み、x.kojira.io は r.kojira.io の投稿を全部取り込んでいます）。写すときの検査は BAN した鍵だけのことが多く、スパムもいっしょに写ります。</p>
+<p>§0b のとおり、今は主要なリレーのあいだで投稿を全部写し合っています。写すときの検査は BAN した鍵だけのことが多く（r.kojira.io の写し合いがそう）、スパムもいっしょに写ります。</p>
 <div class="solves"><b>変わること</b>：写すのは、投稿者が印（<code>C</code>）を付けた投稿だけです。取り込むメンバーは、それぞれ自分の判定（BAN・作者ごとの上限・ワードミュート・クラスタ全体の上限）を通してから保存します。1台で止めたスパムは、そこから先へは写りません。BAN のリストは共有しません。</div>
 
 <h2><span class="n">5</span>運営者の声</h2>
@@ -296,7 +340,7 @@ html=f'''<!doctype html>
 <tr><td>つなぎ方</td><td>ほぼ全員が同じ数台</td><td>メンバーの中から、空き具合と調子で割り当て</td></tr>
 <tr><td>1台止まったとき</td><td>書く先・読む先の一部が一度に消える</td><td>その利用者だけが、ほかのメンバーへ移る</td></tr>
 <tr><td>運営者がやめたとき</td><td>過去の投稿が消え、利用者はばらばらの代わりを探す</td><td>投稿はほかのメンバーに残り、利用者もクラスタの中に残る</td></tr>
-<tr><td>リレーどうしの写し方</td><td>全部写す（スパムも）</td><td>印付きだけを、各自の検査を通して写す</td></tr>
+<tr><td>リレーどうしの写し方</td><td>全部写す（スパムもエフェメラルの洪水も）。相手は個別の設定で、外から見えない</td><td>印付きだけを、各自の検査を通して写す。メンバーは公開の申告と投票で決まる</td></tr>
 <tr><td>運営者の意思</td><td>伝える手段がない</td><td>自己申告で伝え、仲間は投票で決める</td></tr>
 </table></div>
 
@@ -308,7 +352,7 @@ html=f'''<!doctype html>
   <li><b>今までの仕組みも残る</b>：申告や記録が取れないときは、アプリは今までどおりリレー一覧（NIP-65）で動きます。</li>
 </ul>
 
-<footer>下書き。数字は 2026-12-19 のぴーこ2の集計（r.kojira.io・yabu.me から読んだリレー一覧 199人分）。</footer>
+<footer>下書き。数字は 2026-12-19 のぴーこ2の集計（r.kojira.io・yabu.me から読んだリレー一覧 199人分、r.kojira.io の書き込みの記録）。過去の出来事は kojira のリレーの運用記録から。wirednet → yabu.me の取り込みは kojira の把握による。</footer>
 </main>
 </body>
 </html>'''

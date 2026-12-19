@@ -14,8 +14,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { loadConfig, log } from '../src/config.js';
 import { KIND_DISCOVERY, verifyOperatorReport, fetchNip11 } from '../src/report.js';
-import { mutualPeers, CLUSTER_TAG } from '../src/cluster.js';
-import { renderRouterConfig } from '../src/strfry.js';
+import { mutualPeers } from '../src/cluster.js';
+import { renderRouterConfig, copyFilter } from '../src/strfry.js';
 import { query } from '../src/net.js';
 
 const run = promisify(execFile);
@@ -89,7 +89,7 @@ async function syncAll() {
   if (!sf.strfryBin) return;
   for (const c of current) {
     for (const peer of c.peers) {
-      const filter = JSON.stringify({ [`#${CLUSTER_TAG}`]: [c.name] });
+      const filter = JSON.stringify(copyFilter(c.name));
       try {
         const { stdout, stderr } = await run(sf.strfryBin, [
           ...(sf.strfryConfig ? [`--config=${sf.strfryConfig}`] : []),

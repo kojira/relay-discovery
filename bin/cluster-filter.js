@@ -5,7 +5,7 @@
 //   rd-cluster-filter --cluster <name> [--config <config.json>]
 //
 // config.filter: { banlistFile?, authorLimit?: {events, seconds}, totalLimit?: {perSec, burst},
-//                  maxEventBytes?, maxTags? }
+//                  ephemeralLimit?: {perSec, burst}, maxEventBytes?, maxTags? }
 //   banlistFile: one hex pubkey per line (# comments allowed); re-read on change
 //   peers are the router's urls, which cluster-agent writes from mutual peers
 
@@ -25,6 +25,8 @@ const fcfg = cfgPath ? (JSON.parse(readFileSync(cfgPath, 'utf8')).filter ?? {}) 
 const limit = fcfg.authorLimit ?? { events: 300, seconds: 180 };
 const limiter = new AuthorLimiter(limit.events, limit.seconds);
 const total = fcfg.totalLimit ? new TotalLimiter(fcfg.totalLimit.perSec, fcfg.totalLimit.burst) : null;
+// ephemeral floods (e.g. WebRTC signaling) must not pass from one member to all: default 20/s
+const eph = new TotalLimiter(fcfg.ephemeralLimit?.perSec ?? 20, fcfg.ephemeralLimit?.burst);
 
 let banned = new Set();
 let banMtime = 0;
@@ -54,6 +56,7 @@ rl.on('line', (line) => {
       isBanned: (pk) => banned.has(pk),
       overLimit: (pk, now) => limiter.hit(pk, now),
       overTotal: total ? () => total.hit(Date.now() / 1000) : undefined,
+      overEphemeral: () => eph.hit(Date.now() / 1000),
       maxEventBytes: fcfg.maxEventBytes ?? 131072,
       maxTags: fcfg.maxTags ?? 2000,
     });

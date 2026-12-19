@@ -1,7 +1,23 @@
 // strfry integration: router config for cluster streams, and the decision
 // logic of the cluster-filter plugin (router pluginDown).
 
-import { CLUSTER_TAG } from './cluster.js';
+/**
+ * What members copy from each other: every event, ephemeral ones included.
+ * Users are spread over the members, so two users who talk may be on
+ * different members; anything one writes must reach the other. The `C` tag is
+ * not required, so that the cluster works before clients support it.
+ */
+export function copyFilter() {
+  return {};
+}
+
+/** Ephemeral kinds (NIP-01): copied live, with their own rate limit. */
+export function isEphemeralKind(kind) {
+  return kind >= 20000 && kind < 30000;
+}
+
+/** Kinds that only mean something to the relay they were sent to. */
+export const RELAY_LOCAL_KINDS = new Set([22242]); // NIP-42 AUTH
 
 const q = (s) => JSON.stringify(s);
 
@@ -23,7 +39,7 @@ export function renderRouterConfig({ clusters, pluginCmd, connectionTimeout = 20
   ];
   for (const c of clusters) {
     if (c.peers.length === 0) continue;
-    const filter = JSON.stringify({ [`#${CLUSTER_TAG}`]: [c.name] });
+    const filter = JSON.stringify(copyFilter(c.name));
     lines.push(`    cluster_${c.name.replace(/-/g, '_')} {`);
     lines.push('        dir = "down"');
     lines.push(`        filter = ${filter}`);
@@ -48,6 +64,7 @@ export function renderRouterConfig({ clusters, pluginCmd, connectionTimeout = 20
  * @param {(pubkey:string, now:number)=>boolean} ctx.overLimit per-author rate limit
  * @param {number} [ctx.maxEventBytes] largest serialized event to accept
  * @param {number} [ctx.maxTags] most tags to accept
+ * @param {(now:number)=>boolean} [ctx.overEphemeral] limit on all copied ephemeral events together
  * @param {number} [ctx.now] unix seconds
  * @returns {{action:'accept'|'reject'|'shadowReject', msg?:string}}
  */
@@ -62,9 +79,7 @@ export function decide(req, ctx) {
     return { action: 'shadowReject', msg: 'blocked: not a peer' };
   }
   const tags = Array.isArray(ev.tags) ? ev.tags : [];
-  if (!tags.some((t) => t[0] === CLUSTER_TAG && t[1] === ctx.cluster)) {
-    return { action: 'shadowReject', msg: 'blocked: not tagged for this cluster' };
-  }
+  if (RELAY_LOCAL_KINDS.has(ev.kind)) return { action: 'shadowReject', msg: 'blocked: relay-local kind' };
   if (tags.some((t) => t[0] === '-')) return { action: 'shadowReject', msg: 'blocked: protected event' };
   // router and sync write straight to the DB, skipping the relay's own size checks
   if (ctx.maxTags && tags.length > ctx.maxTags) return { action: 'shadowReject', msg: 'invalid: too many tags' };
@@ -75,6 +90,9 @@ export function decide(req, ctx) {
   const exp = tags.find((t) => t[0] === 'expiration');
   if (exp && Number(exp[1]) > 0 && Number(exp[1]) <= now) return { action: 'shadowReject', msg: 'blocked: expired' };
   if (ctx.isBanned(ev.pubkey)) return { action: 'shadowReject', msg: 'blocked: pubkey is banned' };
+  if (isEphemeralKind(ev.kind) && ctx.overEphemeral && ctx.overEphemeral(now)) {
+    return { action: 'shadowReject', msg: 'rate-limited: ephemeral total' };
+  }
   if (ctx.overLimit(ev.pubkey, now)) return { action: 'shadowReject', msg: 'rate-limited: author' };
   // all authors together: bounds spam spread over many throwaway keys
   if (ctx.overTotal && ctx.overTotal(now)) return { action: 'shadowReject', msg: 'rate-limited: cluster total' };

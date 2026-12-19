@@ -72,7 +72,7 @@ def fig0():
     for k,(x,y) in pos.items(): b+=relay(x,y,k,w=170,h=54,fs=19,stroke=BLUE if k=='yabu.me' else INK)
     b+=f'<text x="450" y="196" text-anchor="middle" font-size="14" fill="{DIM}">「主に日本の利用者向けの集約リレー」</text>'
     b+=f'<rect x="40" y="440" width="820" height="56" rx="10" fill="#fdeaea"/>'
-    b+=f'<text x="450" y="465" text-anchor="middle" font-size="18" font-weight="700" fill="{RED}">1か所に入ったものは、スパムもエフェメラルの洪水も、ほかのリレーへ流れる</text>'
+    b+=f'<text x="450" y="465" text-anchor="middle" font-size="18" font-weight="700" fill="{RED}">1か所に入ったものは、スパムも大量のエフェメラルも、ほかのリレーへ流れる</text>'
     b+=f'<text x="450" y="487" text-anchor="middle" font-size="14" fill="{DIM}">※ wirednet → yabu.me の取り込みは kojira の把握による（r 側からは見えない）</text>'
     return svg(W,H,b,"今のリレーどうしの写し合い：wirednet から yabu.me と r へ、yabu.me から r へ push、r から x・ydg・shino3 へ")
 
@@ -175,38 +175,71 @@ def fig5_after():
 
 # ---------- Fig 4: who decides ----------
 def fig4_before():
-    b=defs()+title("今：リレーの運営者には、言う手段がない")
-    b=b.replace('<path d="M0,0L10,5L0,10z" fill="{BLUE}"/>'.replace('{BLUE}',BLUE),'<path d="M0,0L10,5L0,10z" fill="#c62828"/>',1)
-    for i,(x,lbl) in enumerate([(110,"アプリ1"),(320,"アプリ2"),(530,"アプリ3")]):
-        tx = 320 + (x-320)*0.35
-        b+=line(x,326,tx,186,RED,2.5,arrow=True)
-        b+=f'<rect x="{x-70}" y="330" width="140" height="56" rx="12" fill="#fff" stroke="{INK}" stroke-width="2.5"/><text x="{x}" y="365" text-anchor="middle" font-size="19" font-weight="700" fill="{INK}">{lbl}</text>'
-    b+=relay(320,150,"リレー",w=140,h=60,fs=22)
-    b+=f'<rect x="420" y="128" width="196" height="44" rx="10" fill="#fdeaea"/><text x="518" y="156" text-anchor="middle" font-size="16" fill="{RED}">混んでいる／この用途は困る</text>'
-
-    b+=f'<text x="320" y="440" text-anchor="middle" font-size="21" font-weight="700" fill="{RED}">アプリは、リレーの事情を知らずに送る</text>'
-    b+=f'<text x="320" y="470" text-anchor="middle" font-size="18" fill="{DIM}">止める手段は、BAN か上限だけ</text>'
-    return svg(640,500,b,"今：運営者の事情がアプリに伝わらない")
+    b=defs()+title("今：リレーの負荷は、外から見えない")
+    b=b.replace('fill="#1f6feb"/></marker>','fill="#c62828"/></marker>',1)
+    # load rising past the limit, users keep coming
+    X0,Y0,W,H=70,90,500,250
+    b+=f'<rect x="{X0}" y="{Y0}" width="{W}" height="{H}" fill="#fff" stroke="#d9e0e8"/>'
+    b+=f'<line x1="{X0}" x2="{X0+W}" y1="{Y0+H*0.2:.0f}" y2="{Y0+H*0.2:.0f}" stroke="{RED}" stroke-width="2" stroke-dasharray="7 5"/><text x="{X0+10}" y="{Y0+H*0.2-8:.0f}" font-size="15" fill="{RED}">このリレーの限界</text>'
+    pts=[(0,.15),(.2,.25),(.4,.45),(.55,.7),(.7,.9),(.8,1.05),(1,1.15)]
+    d=' '.join(f'{X0+x*W:.0f},{Y0+H-min(y,1.1)*H*0.8/1.0:.0f}' for x,y in pts)
+    b+=f'<polyline fill="none" stroke="{RED}" stroke-width="4" points="{d}"/>'
+    b+=f'<text x="{X0+8}" y="{Y0+H-10}" font-size="15" fill="{DIM}">負荷</text><text x="{X0+W}" y="{Y0+H+22}" text-anchor="end" font-size="15" fill="{DIM}">時間 →</text>'
+    for k,x in enumerate((0.55,0.7,0.85)):
+        px=X0+x*W; b+=phone(px,Y0+H+70,INK,0.6)+line(px,Y0+H+50,px,Y0+H*0.35,RED,2,arrow=True)
+    b+=f'<text x="320" y="{Y0+H+130}" text-anchor="middle" font-size="21" font-weight="700" fill="{RED}">限界を超えても、新しい利用者が来続ける</text>'
+    b+=f'<text x="320" y="{Y0+H+158}" text-anchor="middle" font-size="17" fill="{DIM}">運営者が気づくのは、書き込みが返らなくなってから</text>'
+    return svg(640,520,b,"今：リレーの負荷が外から見えず、限界を超えても新しい利用者が来続ける")
 def fig4_after():
-    b=defs()+title("クラスタ：運営者が状態を出し、仲間を投票で決める")
-    b+=relay(320,150,"リレー",w=140,h=60,fs=22,stroke=GREEN)
-    b+=f'<rect x="420" y="96" width="196" height="108" rx="12" fill="#fff" stroke="{GREEN}" stroke-width="2"/>'
-    for i,t in enumerate(["負荷 30","受けられる量","受ける用途・国"]):
-        b+=f'<text x="436" y="{126+i*28}" font-size="17" fill="{INK}">・{t}</text>'
-    b+=f'<text x="70" y="110" font-size="18" fill="{GREEN}" font-weight="700">自己申告</text><text x="70" y="136" font-size="16" fill="{DIM}">5分ごとに公開</text>'
-    for i,(x,lbl) in enumerate([(110,"アプリ1"),(320,"アプリ2"),(530,"アプリ3")]):
-        b+=f'<rect x="{x-70}" y="330" width="140" height="56" rx="12" fill="#fff" stroke="{INK}" stroke-width="2.5"/><text x="{x}" y="365" text-anchor="middle" font-size="19" font-weight="700" fill="{INK}">{lbl}</text>'
-        sx = 320 + (x-320)*0.35
-        b+=f'<line x1="{sx:.1f}" y1="184" x2="{x}" y2="324" stroke="{GREEN}" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arg)"/>'
-        b+=f'<text x="{(sx+x)/2 + (14 if x>320 else -14 if x<320 else 10):.0f}" y="262" text-anchor="{"start" if x>=320 else "end"}" font-size="15" fill="{GREEN}">読む</text>'
-    b+=f'<text x="320" y="440" text-anchor="middle" font-size="21" font-weight="700" fill="{GREEN}">アプリは、申告を読んで送り先を選ぶ</text>'
-    b+=f'<text x="320" y="470" text-anchor="middle" font-size="18" fill="{DIM}">クラスタの仲間は、運営者の過半数の投票で決める</text>'
-    return svg(640,500,b,"クラスタ：運営者が状態を公開し、アプリがそれを読んで送り先を選ぶ")
+    b=defs()+title("クラスタ：負荷を5分ごとに公開し、混む前に分ける")
+    b=b.replace('fill="#1f6feb"/></marker>','fill="#1a7f37"/></marker>',1)
+    names=['A','B','C']; loads=[35,72,20]
+    for k,(n,l) in enumerate(zip(names,loads)):
+        x=140+k*180; h=l*2.2; col=GREEN if l<60 else '#b35900'
+        b+=f'<rect x="{x-45}" y="{320-h:.0f}" width="90" height="{h:.0f}" rx="8" fill="{col}" opacity=".25" stroke="{col}" stroke-width="2.5"/>'
+        b+=f'<text x="{x}" y="{310-h:.0f}" text-anchor="middle" font-size="24" font-weight="700" fill="{col}">{l}</text>'
+        b+=relay(x,350,n,stroke=GREEN,w=90,h=44)
+    b+=f'<line x1="70" x2="580" y1="{320-60*2.2:.0f}" y2="{320-60*2.2:.0f}" stroke="#b35900" stroke-width="2" stroke-dasharray="6 5"/><text x="582" y="{320-60*2.2+5:.0f}" font-size="14" fill="#b35900">60</text>'
+    b+=f'<line x1="70" x2="580" y1="{320-80*2.2:.0f}" y2="{320-80*2.2:.0f}" stroke="{RED}" stroke-width="2" stroke-dasharray="6 5"/><text x="582" y="{320-80*2.2+5:.0f}" font-size="14" fill="{RED}">80</text>'
+    for k,tx in enumerate((140,140,500,500)):
+        px=200+k*80; b+=phone(px,440,INK,0.6)+line(px,420,tx,374,GREEN,2,arrow=True)
+    b+=f'<text x="320" y="492" text-anchor="middle" font-size="20" font-weight="700" fill="{GREEN}">60を超えた B には、新しい利用者を回さない</text>'
+    return svg(640,520,b,"クラスタ：各リレーが負荷を公開し、負荷の高いリレーには新しい利用者を回さない")
+
+def fig6():
+    W,H=900,600
+    b=defs()+f'<text x="{W/2}" y="38" text-anchor="middle" font-size="23" font-weight="700" fill="{INK}">負荷を知って振り分けるまで</text>'
+    # left column: what relays publish
+    def box(x,y,w,h,t1,t2,col):
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#fff" stroke="{col}" stroke-width="2.5"/><text x="{x+w/2}" y="{y+30}" text-anchor="middle" font-size="18" font-weight="700" fill="{INK}">{t1}</text><text x="{x+w/2}" y="{y+56}" text-anchor="middle" font-size="14" fill="{DIM}">{t2}</text>'
+    b+=box(30,80,250,80,"① 自己申告（各リレー）","負荷・受けられる量・用途・国",BLUE)
+    b+=box(30,190,250,80,"② 外からの測定","ほかのリレーが測る：つながるか・応答時間",PUR)
+    b+=box(30,300,250,80,"③ クラスタのメンバー","ポリシーと投票の記録",GREEN)
+    b+=f'<text x="155" y="410" text-anchor="middle" font-size="14" fill="{DIM}">どれも Nostr の公開イベント</text><text x="155" y="430" text-anchor="middle" font-size="14" fill="{DIM}">リレーにある。サーバーは要らない</text>'
+    # client box
+    b+=f'<rect x="350" y="70" width="520" height="420" rx="16" fill="#eef4ff" stroke="{BLUE}" stroke-width="2.5"/>'
+    b+=f'<text x="610" y="102" text-anchor="middle" font-size="19" font-weight="700" fill="{BLUE}">アプリの中（起動時と、ときどき）</text>'
+    steps=[("1","申告・測定・メンバーを読む","ふだん使うリレーから。数件の取得"),
+           ("2","候補にしぼる","止まっている・負荷80以上・用途や国が合わない、を外す"),
+           ("3","重みを決める","受けられる量 × 稼働率 × 速さ × 絞り（負荷60〜80）"),
+           ("4","自分の npub で選ぶ","重み付きのくじ。同じ npub なら誰が計算しても同じ"),
+           ("5","2〜3台につなぐ","選んだ結果を、24時間使い続ける")]
+    for k,(n,t,d) in enumerate(steps):
+        y=130+k*70
+        b+=f'<circle cx="390" cy="{y+12}" r="16" fill="{BLUE}"/><text x="390" y="{y+18}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">{n}</text>'
+        b+=f'<text x="420" y="{y+10}" font-size="18" font-weight="700" fill="{INK}">{t}</text><text x="420" y="{y+34}" font-size="14" fill="{DIM}">{d}</text>'
+    for y in (120,230,340):
+        b+=line(282,y,346,150,BLUE,2,arrow=True)
+    # result
+    b+=f'<rect x="350" y="510" width="520" height="70" rx="12" fill="#f2faf4" stroke="{GREEN}" stroke-width="2"/>'
+    b+=f'<text x="610" y="540" text-anchor="middle" font-size="17" font-weight="700" fill="{GREEN}">利用者は、空いていて調子のよいメンバーにばらける</text>'
+    b+=f'<text x="610" y="564" text-anchor="middle" font-size="14" fill="{DIM}">混んだリレー・止まったリレーの分だけ、ほかへ移る</text>'
+    return svg(W,H,b,"負荷を知って振り分けるまで：自己申告・外からの測定・メンバーをアプリが読み、候補→重み→npubで選ぶ")
 
 import re
 def uniq(svgtext, k):
     return re.sub(r'(id="|url\(#)(ar|arg)\b', lambda m: m.group(1) + m.group(2) + '-' + k, svgtext)
-figs={k:uniq(v(),k) for k,v in dict(f0=fig0,f1b=fig1_before,f1a=fig1_after,f2b=fig2_before,f2a=fig2_after,f3b=fig3_before,f3a=fig3_after,f5b=fig5_before,f5a=fig5_after,f4b=fig4_before,f4a=fig4_after).items()}
+figs={k:uniq(v(),k) for k,v in dict(f0=fig0,f1b=fig1_before,f1a=fig1_after,f2b=fig2_before,f2a=fig2_after,f3b=fig3_before,f3a=fig3_after,f5b=fig5_before,f5a=fig5_after,f4b=fig4_before,f4a=fig4_after,f6=fig6).items()}
 
 html=f'''<!doctype html>
 <html lang="ja">
@@ -233,7 +266,8 @@ html=f'''<!doctype html>
   .tag.now {{ background:#fdeaea; color:var(--bad); }} .tag.cl {{ background:#e6f4ea; color:var(--ok); }}
   .solves {{ border-left:4px solid var(--ok); background:#f2faf4; padding:10px 16px; border-radius:0 8px 8px 0; margin:12px 0; }}
   .why {{ border:2px solid var(--fg); border-radius:12px; padding:14px 20px; margin:22px 0; }}
-  .why b {{ font-size:18px; }}
+  .why .lbl, .solves .lbl {{ font-weight:700; margin-bottom:2px; }}
+  .why .lbl {{ font-size:18px; }}
   table {{ border-collapse:collapse; width:100%; font-size:15px; margin:12px 0; }}
   th, td {{ border:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top; }}
   th {{ background:var(--soft); }}
@@ -250,21 +284,21 @@ html=f'''<!doctype html>
 <p class="lead" style="font-size:19px;color:var(--fg);font-weight:700">クラスタは、ひとりひとりのリレー運営者の負荷を下げ、利用者になるべく長く安定した通信を提供するための仕組みです。</p>
 <p class="lead">日本の Nostr の利用者とリレーが今どうつながっているかを確かめたうえで、クラスタを組むと何が変わるのかを、図で比べます。</p>
 
-<div class="why"><b>クラスタをやる理由</b>
-<p><b>運営者の負荷を下げる</b>：今は、少数の主要なリレーの運営者が、ほぼ全員分の通信と、写し合いで流れてくるスパムやエフェメラルの洪水を負っています（§0・§0b）。クラスタでは、利用者がメンバーにばらけて割り当てられ、写すのも印付きの投稿だけなので、1人あたりの負担が下がります。</p>
-<p><b>なるべく長く安定した通信</b>：主要なリレーの運営者がやめてしまうと、</p>
+<div class="why"><div class="lbl">クラスタをやる理由</div>
+<p>1つ目は運営者の負荷を下げることです。今は少数の主要なリレーの運営者が、ほぼ全員分の通信と、写し合いで流れてくるスパムや大量のエフェメラルも受けています（§0・§0b）。クラスタでは利用者がメンバーにばらけて割り当てられ、写すのも印付きの投稿だけなので、1人あたりの負担が下がります。</p>
+<p>2つ目はなるべく長く安定した通信を続けることです。主要なリレーの運営者がやめてしまうと、次のことが起きます。</p>
 <ul>
-  <li>利用者それぞれが代わりのリレーを探すことになり、書く先がばらばらになって、<b>互いの投稿が届きにくくなる</b>。</li>
-  <li>そのリレーにあった<b>過去の投稿がなくなる</b>。</li>
+  <li>利用者それぞれが代わりのリレーを探すことになり、書く先がばらばらになって、互いの投稿が届きにくくなる。</li>
+  <li>そのリレーにあった過去の投稿がなくなる。</li>
 </ul>
 <p>これを防ぐために、運営者どうしが組んで同じ投稿を持ち合い、どれか1台がなくなっても、利用者と投稿がクラスタの中に残るようにします。運営者の負担が軽ければ、続けやすくもなります。</p></div>
 
 <h2><span class="n">0</span>今、日本の利用者はどうつないでいるか</h2>
 <p>直近30日に r.kojira.io で日本語を投稿した人のうち、リレー一覧（kind 10002）を出していた199人の一覧を集計しました（2026-12-19、ぴーこ2 調べ）。</p>
 <ul>
-  <li>1人あたりのリレー数は、中央値6台。</li>
+  <li>1人あたりのリレー数は中央値6台。</li>
   <li>多くの人が一覧に入れているリレー：yabu.me 92%、relay-jp.nostr.wirednet.jp 81%、r.kojira.io 68%、nos.lol 59%、relay.damus.io 51%。</li>
-  <li>日本の主なクライアントは、フォローごとに別のリレーへつなぎに行く使い方（アウトボックスモデル）ではなく、<b>ほぼ全員が同じ数台に書いて、同じ数台から読む</b>使い方をしています。</li>
+  <li>日本の主なクライアントは、フォローごとに別のリレーへつなぎに行く使い方（アウトボックスモデル）ではなく、<b>ほぼ全員が同じ数台に書いて、同じ数台から読む</b> 使い方をしています。</li>
 </ul>
 <p>この集計から、主要なリレーが止まったときに「2人が同じ書き込み先を1つでも共有しているか」を計算すると、次のようになりました。</p>
 <div class="wrap"><table>
@@ -280,43 +314,43 @@ html=f'''<!doctype html>
 <h2><span class="n">0b</span>今、リレーどうしはどうつながっているか</h2>
 <figure>{figs['f0']}</figure>
 <ul>
-  <li><b>yabu.me から r.kojira.io へ</b>、投稿が押し込まれて（push）同期されています。r.kojira.io が受ける書き込みの大半は、yabu.me から来ています（2026-12-19 の r の書き込みの記録では、8,761件のうち 7,247件、83% が yabu.me のアドレスから）。</li>
-  <li>r.kojira.io は、受けた投稿を<b>さらに別のリレーへ流しています</b>。ydg と shino3 へは全部を送り、x.kojira.io は r.kojira.io の全部を取り込んでいます。wirednet からも全部を取り込んでいます。</li>
-  <li><b>yabu.me は wirednet からも取り込んでいます</b>（yabu.me 自身も「主に日本の利用者向けの集約リレー」と名乗っています）。</li>
-  <li>どの写し合いも<b>全部</b>を写すので、1か所に入ったものは、つながった先のリレーへ順に流れていきます。</li>
+  <li>yabu.me から r.kojira.io へ、投稿が押し込まれて（push）同期されています。r.kojira.io が受ける書き込みの大半は、yabu.me から来ています（2026-12-19 の r の書き込みの記録では、8,761件のうち 7,247件、83% が yabu.me のアドレスから）。</li>
+  <li>r.kojira.io は受けた投稿をさらに別のリレーへ流しています。ydg と shino3 へは全部を送り、x.kojira.io は r.kojira.io の全部を取り込んでいます。r.kojira.io は wirednet からも全部を取り込んでいます。</li>
+  <li>yabu.me は wirednet からも取り込んでいます（yabu.me 自身も「主に日本の利用者向けの集約リレー」と名乗っています）。</li>
+  <li>どの写し合いも全部を写すので、1か所に入ったものはつながった先のリレーへ順に流れていきます。</li>
 </ul>
-<h3>過去に起きたこと：エフェメラルの大量のトラフィック</h3>
+<h3>過去に流れてきたエフェメラルとスパム</h3>
 <ul>
-  <li>WebRTC のライブラリ（Trystero）が、公開リレーを接続の取り次ぎに使っていて、yabu.me もその決め打ちの一覧に入っていました。2026-08-28 には、x.kojira.io に毎秒4,000件のエフェメラルが届き、書き込みが返らなくなりました。</li>
-  <li>yabu.me に来たエフェメラルは、同期で r.kojira.io にも流れてきて、r.kojira.io も対応に追われました。今も r.kojira.io は、yabu.me のアドレスから来るエフェメラルを、まとめて捨てる設定にしています。</li>
+  <li>WebRTC のライブラリ（Trystero）が、公開リレーを接続の取り次ぎに使っていて、yabu.me もその決め打ちの一覧に入っていました。2026-08-28 には x.kojira.io に毎秒4,000件のエフェメラルが届き、書き込みが返らなくなりました。</li>
+  <li>yabu.me に来たエフェメラルは、同期で r.kojira.io にも流れてきて、r.kojira.io も対応に追われました。今も r.kojira.io は、yabu.me のアドレスから来るエフェメラルをまとめて捨てる設定にしています。</li>
   <li>同じように、yabu.me 経由で届く DM のスパム（kind 4・1059）も、r.kojira.io では止めています（2026-11-04）。11月には、ほかで消したスパムが yabu.me 経由で r.kojira.io に流れてきていました。</li>
 </ul>
-<p>今の写し合いは、主要なリレーの投稿を互いに持ち合うという点では、クラスタと同じ役目をすでに果たしています。違うのは、<b>全部を写すこと</b>、<b>写す相手を運営者どうしの個別の設定で決めていて、外から見えないこと</b>、そして<b>1か所の負担や事故が、つながった先へそのまま流れること</b>です。</p>
+<p>今の写し合いは、主要なリレーの投稿を互いに持ち合うという点では、クラスタと同じ役目をすでに果たしています。違う点は3つあります。全部を写すこと、写す相手を運営者どうしの個別の設定で決めていて外から見えないこと、そして1か所の負担や事故がつながった先へそのまま流れることです。</p>
 
 <h2><span class="n">1</span>少数のリレーへの集中</h2>
 <div class="pair">
   <figure><span class="tag now">今</span>{figs['f1b']}</figure>
   <figure><span class="tag cl">クラスタ</span>{figs['f1a']}</figure>
 </div>
-<div class="solves"><b>変わること</b>：主要なリレー（参加してもらえれば）と新しいリレーが同じクラスタに入って、印の付いた投稿を取り込み合います。どのメンバーにつないでも、同じ投稿が読めます。新しいリレーも、仲間に入れば利用者が割り当てられ、主要なリレーの負担が分かれます。</div>
+<div class="solves"><div class="lbl">変わること</div>主要なリレー（参加してもらえれば）と新しいリレーが同じクラスタに入り、印の付いた投稿を取り込み合います。そのため、どのメンバーにつないでも同じ投稿が読めます。新しいリレーにも利用者が割り当てられるので、主要なリレーの負担が分かれます。</div>
 
 <h2><span class="n">2</span>止まったとき</h2>
 <div class="pair">
   <figure><span class="tag now">今</span>{figs['f2b']}</figure>
   <figure><span class="tag cl">クラスタ</span>{figs['f2a']}</figure>
 </div>
-<div class="solves"><b>変わること</b>：アプリは、各リレーの自己申告と、ほかのリレーが外から測った稼働の記録から、つなぐ先を決めます。1台が止まると、そのリレーを使っていた利用者だけが、ほかのメンバーへ自動で移ります。</div>
+<div class="solves"><div class="lbl">変わること</div>アプリは、各リレーの自己申告と、ほかのリレーが外から測った稼働の記録から、つなぐ先を決めます。1台が止まると、そのリレーを使っていた利用者だけがほかのメンバーへ自動で移ります。</div>
 
 <h2><span class="n">3</span>運営者がやめたとき</h2>
 <div class="pair">
   <figure><span class="tag now">今</span>{figs['f3b']}</figure>
   <figure><span class="tag cl">クラスタ</span>{figs['f3a']}</figure>
 </div>
-<div class="solves"><b>変わること</b>：
+<div class="solves"><div class="lbl">変わること</div>
 <ul>
-  <li><b>投稿が残る</b>：印の付いた投稿は、ほかのメンバーにもあります。1台がなくなっても、過去の投稿は残ります。</li>
-  <li><b>利用者がばらばらにならない</b>：利用者は自分で代わりを探す必要がなく、アプリが同じクラスタのほかのメンバーへつなぎ直します。みんなが同じクラスタの中に残るので、互いの投稿は届き続けます。</li>
-  <li><b>引き継ぎ</b>：やめる運営者の代わりに新しいリレーが加わると、取り込みと取りこぼしを埋める同期（NIP-77）で、クラスタの投稿を受け継ぎます。</li>
+  <li>印の付いた投稿はほかのメンバーにもあるので、1台がなくなっても過去の投稿は残ります。</li>
+  <li>利用者はばらばらになりません。自分で代わりを探す必要がなく、アプリが同じクラスタのほかのメンバーへつなぎ直します。みんなが同じクラスタの中に残るので、互いの投稿は届き続けます。</li>
+  <li>やめる運営者の代わりに新しいリレーが加わると、取り込みと取りこぼしを埋める同期（NIP-77）で、クラスタの投稿を受け継ぎます。</li>
 </ul></div>
 
 <h2><span class="n">4</span>スパムの広がり</h2>
@@ -325,14 +359,52 @@ html=f'''<!doctype html>
   <figure><span class="tag cl">クラスタ</span>{figs['f5a']}</figure>
 </div>
 <p>§0b のとおり、今は主要なリレーのあいだで投稿を全部写し合っています。写すときの検査は BAN した鍵だけのことが多く（r.kojira.io の写し合いがそう）、スパムもいっしょに写ります。</p>
-<div class="solves"><b>変わること</b>：写すのは、投稿者が印（<code>C</code>）を付けた投稿だけです。取り込むメンバーは、それぞれ自分の判定（BAN・作者ごとの上限・ワードミュート・クラスタ全体の上限）を通してから保存します。1台で止めたスパムは、そこから先へは写りません。BAN のリストは共有しません。</div>
+<div class="solves"><div class="lbl">変わること</div>写すのは、投稿者が印（<code>C</code>）を付けた投稿だけです。取り込むメンバーは、それぞれ自分の判定（BAN・作者ごとの上限・ワードミュート・クラスタ全体の上限）を通してから保存します。1台で止めたスパムはそこから先へは写りません。BAN のリストは共有しません。</div>
 
-<h2><span class="n">5</span>運営者の声</h2>
+<h2><span class="n">5</span>リレーの負荷状態</h2>
 <div class="pair">
   <figure><span class="tag now">今</span>{figs['f4b']}</figure>
   <figure><span class="tag cl">クラスタ</span>{figs['f4a']}</figure>
 </div>
-<div class="solves"><b>変わること</b>：リレーは、負荷・受けられる量・受ける用途と国を、5分ごとに自分の鍵で署名して出します。誰をクラスタに入れるかは、メンバーの運営者の過半数の投票で決めます。</div>
+<p>今は、リレーがどれくらい混んでいるかを、外から知る手段がありません。アプリは、混んでいるリレーにも同じように利用者を送り続け、運営者が気づくのは、書き込みが返らなくなってからです（2026-08-28 の x.kojira.io がそうでした）。</p>
+<div class="solves"><div class="lbl">変わること</div>
+<ul>
+  <li>リレーは自分の負荷（自分の限界に対する今の割合、0〜100）と受けられる量を、5分ごとに自分の鍵で署名して出します。</li>
+  <li>アプリは、負荷が60を超えたリレーには新しい利用者を少しずつ回さなくなり、80以上では回しません。混む前に、ほかのメンバーへ分かれます。</li>
+  <li>ほかのリレーが外から測った応答時間と稼働率も、誰でも見られます（稼働のページ）。申告と食い違えば、外から気づけます。</li>
+</ul></div>
+
+<h2><span class="n">5b</span>どうやって負荷を知り、振り分けるか</h2>
+<figure>{figs['f6']}</figure>
+<h3>負荷を知る</h3>
+<div class="wrap"><table>
+<tr><th>何を</th><th>だれが出す</th><th>どうやって</th></tr>
+<tr><td>負荷（0〜100）</td><td>各リレー自身</td><td>reporter が、リレーの統計（strfry の /metrics など）から、5分間の書き込みの件数と接続数を測り、受けられる量に対する割合を出す。80 は「新しい通信は控えてほしい」。自己申告（kind 30166）として、5分ごとにリレーの鍵で署名して公開する。</td></tr>
+<tr><td>受けられる量</td><td>各リレーの運営者</td><td>自分のリレーの限界（毎秒の書き込み件数・同時接続数）を、設定で決めて申告に載せる。決め方は運用マニュアルに書く（1週間の実績の3〜5倍から始めて、様子を見て直す）。</td></tr>
+<tr><td>つながるか・応答時間</td><td>ほかのメンバーのリレー</td><td>auditor が、5分ごとに外から接続して測り、直近7日の記録を公開する（kind 30167）。申告の負荷が低いのに応答が遅い・つながらない、という食い違いは、ここで外から分かる。</td></tr>
+<tr><td>メンバー</td><td>運営者たち</td><td>クラスタのポリシーと、加入・除名の投票（NIP-88）。</td></tr>
+</table></div>
+<h3>振り分ける（アプリの中で）</h3>
+<ol>
+  <li>起動時に、ふだん使うリレーからクラスタのメンバーの申告と測定の記録を読みます（数件〜数十件）。使うのは、署名した鍵がそのリレーの NIP-11 の <code>self</code> と一致するものだけです。</li>
+  <li>止まっている（外からの測定で稼働率が低い）、負荷 80 以上、使いたい用途や国を受けていない、のどれかに当てはまるリレーを外して、候補をしぼります。</li>
+  <li>重みを <code>受けられる量 × 稼働率 × 速さ × 絞り</code> で決めます。絞りは負荷 60 までは 1 で、60〜80 で 0 に向かって下がります。そのため、混みはじめたリレーには新しい利用者が少しずつ来なくなります。</li>
+  <li>自分の npub で選びます。<code>sha256(npub と リレーの URL)</code> から作った数と重みで、点数の高い2〜3台を選びます（重み付きランデブーハッシュ）。同じ記録と同じ npub なら、誰が計算しても同じ結果になるので、検算できます。</li>
+  <li>選んだ結果は24時間使い続けます。途中で変えるのは、選んだリレーが止まったときや、負荷 80 以上になったときだけで、そのリレーの分だけを入れ替えます。</li>
+</ol>
+<p>ランダムに作った1万個の鍵での試算では、限界の違う7台に利用者が加わっていっても、どのリレーも限界の約80%でそろい、1台が止まっても、そのリレーの利用者だけが移りました（割り当ての仕様の下書き §13）。</p>
+
+<h2><span class="n">5c</span>クライアントアプリの開発者へのお願い</h2>
+<p>クラスタが役に立つかどうかは、アプリが対応してくれるかどうかで決まります。お願いしたいことは次のとおりです。</p>
+<div class="wrap"><table>
+<tr><th>お願い</th><th>理由</th><th>手間</th></tr>
+<tr><td>1. 投稿に、クラスタの印を付ける<br><code>["C", "jp-cluster"]</code> を、ふつうの投稿・リアクション・削除依頼に付ける（利用者が選べるとよい）</td><td>印の付いた投稿だけが、メンバー全員に写る。印がないと、書いたリレーにしか残らない。</td><td>タグを1つ足すだけ</td></tr>
+<tr><td>2. つなぐ先を、申告と測定から選ぶ<br>上の「振り分ける」の1〜5</td><td>決め打ちの主要なリレーに集中しなくなり、混んだリレーや止まったリレーを自動で避けられる。</td><td>ライブラリを用意する（JavaScript 版あり）</td></tr>
+<tr><td>3. 混んでいる合図に従う<br>リレーが <code>rate-limited:</code> や <code>blocked:</code> を返したら、しばらくそのリレーへの送信を控える</td><td>無理に送り続けると、リレーの負担がさらに増える。</td><td>エラー時の待ち時間を入れる</td></tr>
+<tr><td>4. 申告がないときは、今までどおり<br>申告や記録が取れないときは、利用者のリレー一覧（NIP-65）で動く</td><td>クラスタは、今の仕組みを置き換えるのではなく、足すもの。</td><td>今のまま</td></tr>
+<tr><td>5. 選んだ結果を残す（任意）<br>接続チケット（kind 30168、案）として、利用者の鍵で署名して公開する</td><td>次の起動で同じ接続先を使える。リレーは混雑時に、チケットを持つ利用者を優先できる。</td><td>任意</td></tr>
+</table></div>
+<p>1 だけでも、投稿がクラスタ全体に残るようになります。2 まで対応すると、利用者がばらけて、リレーの負担が分かれます。</p>
 
 <h2><span class="n">6</span>まとめ</h2>
 <div class="wrap"><table>
@@ -340,16 +412,16 @@ html=f'''<!doctype html>
 <tr><td>つなぎ方</td><td>ほぼ全員が同じ数台</td><td>メンバーの中から、空き具合と調子で割り当て</td></tr>
 <tr><td>1台止まったとき</td><td>書く先・読む先の一部が一度に消える</td><td>その利用者だけが、ほかのメンバーへ移る</td></tr>
 <tr><td>運営者がやめたとき</td><td>過去の投稿が消え、利用者はばらばらの代わりを探す</td><td>投稿はほかのメンバーに残り、利用者もクラスタの中に残る</td></tr>
-<tr><td>リレーどうしの写し方</td><td>全部写す（スパムもエフェメラルの洪水も）。相手は個別の設定で、外から見えない</td><td>印付きだけを、各自の検査を通して写す。メンバーは公開の申告と投票で決まる</td></tr>
-<tr><td>運営者の意思</td><td>伝える手段がない</td><td>自己申告で伝え、仲間は投票で決める</td></tr>
+<tr><td>リレーどうしの写し方</td><td>全部写す（スパムも大量のエフェメラルも）。相手は個別の設定で、外から見えない</td><td>印付きだけを、各自の検査を通して写す。メンバーは公開の申告と投票で決まる</td></tr>
+<tr><td>リレーの負荷</td><td>外から見えない。限界を超えても利用者が来続ける</td><td>5分ごとに公開。混む前に、新しい利用者をほかのメンバーへ分ける</td></tr>
 </table></div>
 
 <h2><span class="n">7</span>解決しないこと・気をつけること</h2>
 <ul>
-  <li><b>印を付けた投稿だけ</b>：クラスタで回るのは、<code>C</code> の印が付いた投稿だけです。印を付けるには、アプリの対応が要ります。印のない投稿は、今までどおり書いたリレーにしかありません。</li>
-  <li><b>DM はそのまま</b>：NIP-17 の DM は、受け取る人の受信用リレーに届けるので、クラスタとは関係ありません。</li>
-  <li><b>運営者どうしの信頼が前提</b>：自己申告は、信頼しているリレーどうしで使う前提です。設定の間違いは、外からの測定で見つけます。</li>
-  <li><b>今までの仕組みも残る</b>：申告や記録が取れないときは、アプリは今までどおりリレー一覧（NIP-65）で動きます。</li>
+  <li>クラスタで回るのは、<code>C</code> の印が付いた投稿だけです。印を付けるには、アプリの対応が要ります。印のない投稿は今までどおり書いたリレーにしかありません。</li>
+  <li>NIP-17 の DM は受け取る人の受信用リレーに届けるので、クラスタとは関係ありません。</li>
+  <li>自己申告は信頼しているリレーどうしで使う前提です。設定の間違いは外からの測定で見つけます。</li>
+  <li>今までの仕組みも残ります。申告や記録が取れないときは、アプリは今までどおりリレー一覧（NIP-65）で動きます。</li>
 </ul>
 
 <footer>下書き。数字は 2026-12-19 のぴーこ2の集計（r.kojira.io・yabu.me から読んだリレー一覧 199人分、r.kojira.io の書き込みの記録）。過去の出来事は kojira のリレーの運用記録から。wirednet → yabu.me の取り込みは kojira の把握による。</footer>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宛先の付いた投稿の割合（relay-discovery・下書き）</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#2a3340; --fg:#e6edf3; --dim:#8b98a8; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:22px 14px 50px; }
+  h1 { font-size:22px; margin:0; } h1 small { display:block; font-size:12.5px; color:var(--dim); font-weight:400; }
+  h2 { font-size:16px; margin:26px 0 6px; }
+  .form { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 6px; align-items:center; }
+  .form label { font-size:13px; color:var(--dim); }
+  .form input, .form select { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:5px 10px; font:13px ui-monospace,Menlo,monospace; }
+  .form input.wide { flex:1 1 320px; }
+  .form button { background:rgba(88,166,255,.15); color:var(--fg); border:1px solid var(--acc); border-radius:8px; padding:5px 14px; font:inherit; font-size:14px; cursor:pointer; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+  .stat b { display:block; font-size:24px; line-height:1.2; } .stat span { font-size:12px; color:var(--dim); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:8px 0; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 6px; text-align:left; white-space:nowrap; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { height:8px; background:var(--line); border-radius:4px; min-width:80px; }
+  .bar i { display:block; height:8px; background:var(--ok); border-radius:4px; }
+  svg { width:100%; height:auto; display:block; }
+  .note { font-size:12.5px; color:var(--dim); margin:6px 0 0; }
+  #status { font-size:13px; color:var(--dim); }
+  .draft { background:#3d2f00; color:#ffd666; border-radius:6px; padding:2px 8px; font-size:12px; display:inline-block; margin-bottom:6px; }
+  @media (max-width:640px) { .stats { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<main>
+<span class="draft">下書き・未公開</span>
+<h1>宛先の付いた投稿の割合<small>クラスターのメンバーが受けている投稿のうち、投稿者が宛先にクラスターを書いた投稿（<code>["C", &lt;クラスター名&gt;]</code>）の割合です。移行期間をいつ終えるかを決めるための数字です。</small></h1>
+
+<div class="form">
+  <label>クラスター <input id="cluster" value="jp-cluster" size="14"></label>
+  <label>期間 <select id="days"><option value="1">1日</option><option value="7" selected>7日</option><option value="30">30日</option></select></label>
+  <label style="flex:1 1 100%">読むリレー <input id="relays" class="wide" value="wss://r.kojira.io/ wss://x.kojira.io/ wss://n.kojira.io/"></label>
+  <button id="go">集計する</button>
+</div>
+<div id="status">「集計する」を押すと、読むリレーから投稿を集めて数えます。</div>
+
+<div id="view" hidden>
+  <div class="stats">
+    <div class="stat"><b id="s-share">–</b><span>宛先の付いた投稿</span></div>
+    <div class="stat"><b id="s-authors">–</b><span>宛先を付けて書いた作者</span></div>
+    <div class="stat"><b id="s-clients">–</b><span>宛先を付けているアプリ</span></div>
+    <div class="stat"><b id="s-total">–</b><span>数えた投稿</span></div>
+  </div>
+  <h2>日ごとの割合</h2>
+  <div class="panel" id="g-series"></div>
+  <h2>アプリごと</h2>
+  <div class="panel"><table id="t-client"></table><p class="note">アプリは投稿の <code>client</code> タグで分けています。タグを付けないアプリは「(なし)」にまとまります。</p></div>
+  <h2>種類（kind）ごと</h2>
+  <div class="panel"><table id="t-kind"></table></div>
+</div>
+
+<p class="note" style="margin-top:28px">数えるのは、人が書く種類（kind 0, 1, 3, 5, 6, 7, 16, 10002）です。リレーが返す件数には上限があるので、期間が長いと一部だけを数えます（最大5万件）。読むリレーにない投稿は数えません。</p>
+</main>
+
+<script type="module">
+import { readRange, transitionStats, SOCIAL_KINDS } from './transition.js';
+const $ = (id) => document.getElementById(id);
+const pct = (x) => (x === null ? '–' : `${(x * 100).toFixed(1)}%`);
+const KIND_NAMES = { 0: 'プロフィール', 1: '投稿', 3: 'フォロー', 5: '削除依頼', 6: 'リポスト', 7: 'リアクション', 16: 'リポスト（一般）', 10002: 'リレーの一覧' };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const q = new URLSearchParams(location.search);
+if (q.get('cluster')) $('cluster').value = q.get('cluster');
+if (q.get('days')) $('days').value = q.get('days');
+if (q.get('relays')) $('relays').value = q.get('relays').split(',').join(' ');
+
+async function run() {
+  const cluster = $('cluster').value.trim();
+  const days = Number($('days').value);
+  const relays = $('relays').value.split(/[\s,]+/).filter(Boolean);
+  const now = Math.floor(Date.now() / 1000);
+  $('status').textContent = '読み込み中…';
+  $('view').hidden = true;
+  const events = await readRange(relays, { kinds: SOCIAL_KINDS }, {
+    since: now - days * 86400, until: now,
+    onProgress: (n, oldest) => { $('status').textContent = `読み込み中… ${n.toLocaleString()} 件（${new Date(oldest * 1000).toLocaleString('ja-JP')} まで）`; },
+  });
+  const s = transitionStats(events, { cluster });
+  $('s-share').textContent = pct(s.share);
+  $('s-authors').textContent = `${s.authors.tagging} / ${s.authors.total}`;
+  $('s-clients').textContent = `${s.byClient.filter((c) => c.tagged > 0).length} / ${s.byClient.length}`;
+  $('s-total').textContent = s.total.toLocaleString();
+  const row = (name, total, tagged) => `<tr><td>${esc(name)}</td><td class="n">${total.toLocaleString()}</td><td class="n">${tagged.toLocaleString()}</td><td class="n">${pct(tagged / total)}</td><td><div class="bar"><i style="width:${(tagged / total) * 100}%"></i></div></td></tr>`;
+  const head = '<tr><th></th><th class="n">投稿</th><th class="n">宛先あり</th><th class="n">割合</th><th></th></tr>';
+  $('t-client').innerHTML = head + s.byClient.slice(0, 40).map((c) => row(c.client, c.total, c.tagged)).join('');
+  $('t-kind').innerHTML = head + s.byKind.map((k) => row(`${k.kind} ${KIND_NAMES[k.kind] ?? ''}`, k.total, k.tagged)).join('');
+  // series: bars of total, green part tagged
+  const W = 900, H = 200, P = 30;
+  const max = Math.max(1, ...s.series.map((x) => x.total));
+  const bw = s.series.length ? (W - P) / s.series.length : 0;
+  let svg = `<svg viewBox="0 -22 ${W} ${H + 46}" role="img" aria-label="日ごとの投稿数と宛先の付いた投稿">`;
+  s.series.forEach((x, i) => {
+    const h = (x.total / max) * H, ht = (x.tagged / max) * H, X = P + i * bw + 2;
+    svg += `<rect x="${X}" y="${H - h}" width="${Math.max(1, bw - 4)}" height="${h}" fill="#2a3340"/>`;
+    svg += `<rect x="${X}" y="${H - ht}" width="${Math.max(1, bw - 4)}" height="${ht}" fill="#3fb950"/>`;
+    svg += `<text x="${X + (bw - 4) / 2}" y="${H + 16}" text-anchor="middle" font-size="12" fill="#8b98a8">${new Date(x.at * 1000).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}</text>`;
+    svg += `<text x="${X + (bw - 4) / 2}" y="${H - h - 4}" text-anchor="middle" font-size="12" fill="#e6edf3">${pct(x.tagged / x.total)}</text>`;
+  });
+  svg += '</svg>';
+  $('g-series').innerHTML = svg + '<p class="note">灰色が数えた投稿、緑が宛先の付いた投稿です。上の数字は宛先の付いた割合です。</p>';
+  $('status').textContent = `${relays.length} 台から ${events.length.toLocaleString()} 件を読みました。`;
+  $('view').hidden = false;
+}
+$('go').addEventListener('click', () => run().catch((e) => { $('status').textContent = `失敗しました: ${e.message}`; }));
+if (q.get('run') === '1') $('go').click();
+</script>
+</body>
+</html>

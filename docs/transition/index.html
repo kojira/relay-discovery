@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>宛先の付いた投稿の割合（relay-discovery・下書き）</title>
+<title>宛先の付いた投稿の割合（relay-discovery）</title>
 <style>
   :root { --bg:#0d1117; --panel:#161b22; --line:#2a3340; --fg:#e6edf3; --dim:#8b98a8; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; }
   * { box-sizing:border-box; }
@@ -34,7 +34,6 @@
 </head>
 <body>
 <main>
-<span class="draft">下書き・未公開</span>
 <h1>宛先の付いた投稿の割合<small>クラスターのメンバーが受けている投稿のうち、投稿者が宛先にクラスターを書いた投稿（<code>["C", &lt;クラスター名&gt;]</code>）の割合です。移行期間をいつ終えるかを決めるための数字です。</small></h1>
 
 <div class="form">
@@ -61,6 +60,7 @@
 </div>
 
 <p class="note" style="margin-top:28px">数えるのは、人が書く種類（kind 0, 1, 3, 5, 6, 7, 16, 10002）です。リレーが返す件数には上限があるので、期間が長いと一部だけを数えます（最大5万件）。読むリレーにない投稿は数えません。</p>
+<footer style="margin-top:24px;font-size:12px;color:var(--dim)"><a style="color:var(--acc)" href="../">運営者向けの案内</a> ・ <a style="color:var(--acc)" href="../uptime/">リレーの稼働</a> ・ <a style="color:var(--acc)" href="https://github.com/kojira/relay-discovery">ソース</a></footer>
 </main>
 
 <script type="module">

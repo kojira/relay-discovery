@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クラスターの試算（relay-discovery）</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#2a3340; --fg:#e6edf3; --dim:#8b98a8; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; --pur:#bc8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14.5px/1.6 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  main { max-width:1200px; margin:0 auto; padding:20px 14px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; } h1 small { display:block; font-size:12.5px; color:var(--dim); font-weight:400; }
+  h2 { font-size:16px; margin:26px 0 8px; } h3 { font-size:14px; margin:14px 0 4px; color:var(--dim); }
+  .layout { display:grid; grid-template-columns:330px 1fr; gap:16px; align-items:start; }
+  .params { position:sticky; top:8px; max-height:calc(100vh - 16px); overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .params h3:first-child { margin-top:0; }
+  .p { display:grid; grid-template-columns:1fr 92px; gap:4px 8px; align-items:center; margin:5px 0; }
+  .p label { font-size:12.5px; } .p label small { display:block; color:var(--dim); font-size:11px; line-height:1.3; }
+  .p input, .p select { width:100%; background:#0d1117; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:3px 6px; font:12.5px ui-monospace,Menlo,monospace; }
+  .p input[type=checkbox] { width:auto; justify-self:end; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
+  .presets button, .btn { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:16px; padding:3px 11px; font:inherit; font-size:13px; cursor:pointer; }
+  .presets button.on { border-color:var(--acc); background:rgba(88,166,255,.14); }
+  .btn.main { border-color:var(--acc); background:rgba(88,166,255,.15); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:8px 0; overflow-x:auto; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .stat b { display:block; font-size:20px; line-height:1.25; } .stat span { font-size:11.5px; color:var(--dim); }
+  .stat.bad b { color:var(--bad); } .stat.warn b { color:var(--warn); } .stat.ok b { color:var(--ok); }
+  svg { display:block; width:100%; height:auto; font-family:inherit; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  .finding { border-left:4px solid var(--warn); background:rgba(210,153,34,.08); padding:8px 12px; margin:8px 0; border-radius:0 8px 8px 0; }
+  .finding.bad { border-color:var(--bad); background:rgba(248,81,73,.08); }
+  .finding.ok { border-color:var(--ok); background:rgba(63,185,80,.07); }
+  .finding.info { border-color:var(--dim); background:rgba(139,152,168,.07); }
+  .finding b { display:block; } .finding p { margin:2px 0 0; font-size:13px; }
+  .finding .fix { color:var(--acc); }
+  .note { font-size:12px; color:var(--dim); margin:4px 0 0; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--dim); margin:4px 0 0; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-2px; margin-right:4px; }
+  #busy { color:var(--dim); font-size:13px; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } .params { position:static; max-height:none; } .stats { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<main>
+<h1>クラスターの試算<small>メンバーの数や利用者の数、リレーの大きさ、移行の進み具合を変えて、JP-09 の割り当てと写し合いがどう動くかを試算します。左の値を変えると、すぐに計算し直します。計算はこのブラウザの中だけで行います。</small></h1>
+
+<div class="layout">
+<form class="params" id="params" onsubmit="return false">
+  <h3>メンバーの数</h3>
+  <div class="presets" id="npresets"></div>
+  <div class="p"><label>メンバーの数</label><input type="number" id="N" min="2" max="200" value="10"></div>
+
+  <h3>利用者</h3>
+  <div class="p"><label>利用者の数</label><input type="number" id="U" min="100" max="50000" step="100" value="3000"></div>
+  <div class="p"><label>1人の書き込み<small>件／時（投稿・リアクションなど）</small></label><input type="number" id="wr" min="0" step="0.1" value="1"></div>
+  <p class="note">参考：r・x・n で数えた直近 7 日は、作者 1,266 人、人が書く種類の投稿 10,586 件でした（1 人 1 時間あたり約 0.05 件。ほかのリレーにだけ書いた分は入っていません）。</p>
+  <div class="p"><label>夜のピークの同時利用<small>利用者のうちの割合</small></label><input type="number" id="peak" min="0.05" max="1" step="0.05" value="0.4"></div>
+  <div class="p"><label>エフェメラル<small>件／時／人（通話の取り次ぎなど）</small></label><input type="number" id="eph" min="0" step="1" value="0"></div>
+
+  <h3>リレーの大きさ</h3>
+  <div class="p"><label>大きさの分布</label><select id="mix"><option value="equal">全部同じ</option><option value="tiers" selected>大1割・中3割・小6割</option><option value="lognormal">ばらばら（対数正規）</option></select></div>
+  <div class="p"><label>大きいリレーの接続数の限界</label><input type="number" id="cmax" min="100" step="100" value="4000"></div>
+  <div class="p"><label>大きいリレーの書き込みの限界<small>件／秒</small></label><input type="number" id="wmax" min="1" step="1" value="40"></div>
+  <div class="p"><label>小さいリレーの大きさ<small>大きいリレーに対する割合</small></label><input type="number" id="small" min="0.01" max="1" step="0.05" value="0.25"></div>
+
+  <h3>移行</h3>
+  <div class="p"><label>宛先（C）を付けるアプリの利用者<small>割合 0〜1</small></label><input type="number" id="adopt" min="0" max="1" step="0.05" value="0.3"></div>
+  <div class="p"><label>今の主要リレーもメンバー<small>大きい順に3台</small></label><input type="checkbox" id="legacyMember" checked></div>
+  <div class="p"><label>対応アプリも NIP-65 のリレーにつなぎ続ける</label><input type="checkbox" id="keepLegacy" checked></div>
+
+  <h3>割り当てと写し合い</h3>
+  <div class="p"><label>1人に割り当てる台数 k</label><input type="number" id="k" min="1" max="10" value="3"></div>
+  <div class="p"><label>負荷に、写し合いの書き込みを含める<small>含めないと、負荷は接続数と利用者からの書き込みだけで決まる</small></label><input type="checkbox" id="loadCopy" checked></div>
+  <div class="p"><label>使っている利用者が移るとき<small>新しい利用者は負荷 60〜80 で絞る</small></label><select id="moveAt"><option value="80">負荷 80 以上（今の JP-09）</option><option value="100" selected>負荷 100 以上（限界を超えた）</option><option value="down">止まったときだけ</option></select></div>
+  <div class="p"><label>混んで移るとき、1 回に移る割合<small>5 分ごとの確認で、混んだリレーの利用者のうち</small></label><input type="number" id="moveFrac" min="0.05" max="1" step="0.05" value="0.2"></div>
+  <div class="p"><label>書く先</label><select id="wmode"><option value="first" selected>1台目だけ（失敗したら次）</option><option value="all">k 台すべて</option></select></div>
+  <div class="p"><label>取り込む相手の数<small>0 = ほかの全員</small></label><input type="number" id="d" min="0" max="200" value="0"></div>
+  <div class="p"><label>写した投稿の処理の重さ<small>直接の書き込みを 1 として</small></label><input type="number" id="copyCost" min="0" step="0.1" value="1"></div>
+  <div class="p"><label>重複して届いた投稿の重さ</label><input type="number" id="dupCost" min="0" step="0.05" value="0.1"></div>
+  <div class="p"><label>エフェメラル全体の上限<small>件／秒／メンバー</small></label><input type="number" id="ephLimit" min="0" value="20"></div>
+  <div class="p"><label>写す量全体の上限<small>件／秒、0 = なし</small></label><input type="number" id="totalLimit" min="0" value="0"></div>
+
+  <h3>障害と間違い</h3>
+  <div class="p"><label>止まる回数<small>1台あたり／日</small></label><input type="number" id="fail" min="0" step="0.1" value="0.5"></div>
+  <div class="p"><label>止まっている時間<small>分（平均）</small></label><input type="number" id="outage" min="1" value="20"></div>
+  <div class="p"><label>受けられる量を書き間違えたリレー<small>台数</small></label><input type="number" id="lie" min="0" value="0"></div>
+  <div class="p"><label>書き間違いの倍率</label><input type="number" id="lieX" min="0.1" step="0.5" value="10"></div>
+  <div class="p"><label>書き間違いを外から見つける</label><input type="checkbox" id="detect" checked></div>
+  <div class="p"><label>まとめを甘く出すメンバー<small>台数（自分の重みを10倍）</small></label><input type="number" id="cheat" min="0" value="0"></div>
+
+  <h3>スパム</h3>
+  <div class="p"><label>宛先付きのスパム<small>件／秒（1台に来る）</small></label><input type="number" id="spam" min="0" step="0.5" value="0"></div>
+  <div class="p"><label>検査で止められる割合</label><input type="number" id="catch" min="0" max="1" step="0.05" value="0.9"></div>
+
+  <h3>投票</h3>
+  <div class="p"><label>1人の運営者が持つリレー<small>台数の平均</small></label><input type="number" id="rpo" min="1" step="0.5" value="1.5"></div>
+  <div class="p"><label>投票に答える運営者<small>割合</small></label><input type="number" id="turnout" min="0" max="1" step="0.05" value="0.6"></div>
+  <div class="p"><label>答えた人のうち賛成</label><input type="number" id="yes" min="0" max="1" step="0.05" value="0.85"></div>
+
+  <h3>試算</h3>
+  <div class="p"><label>期間<small>時間</small></label><input type="number" id="hours" min="6" max="168" value="48"></div>
+  <div class="p"><label>乱数の種</label><input type="number" id="seed" value="1"></div>
+  <p style="margin:10px 0 0"><button class="btn main" id="sweep" type="button">メンバーの数を変えて比べる</button></p>
+  <p class="note">URL に値が残るので、その条件のまま共有できます。</p>
+</form>
+
+<div>
+  <div id="busy"></div>
+  <div class="stats" id="stats"></div>
+
+  <h2>気づいたこと</h2>
+  <div id="findings"></div>
+
+  <h2>リレーごとの使い方（限界に対する割合）</h2>
+  <div class="panel"><div id="heat"></div>
+    <div class="legend"><span><i style="background:#1f3a5f"></i>〜50%</span><span><i style="background:#2f7d4a"></i>〜80%</span><span><i style="background:#b8860b"></i>〜100%</span><span><i style="background:#f85149"></i>限界を超えた</span><span><i style="background:#555"></i>止まっている</span></div>
+    <p class="note">縦がリレー（上ほど大きい）、横が時間です。★は今の主要リレー、✕は受けられる量を書き間違えたリレーです。</p></div>
+
+  <h2>全体の様子</h2>
+  <div class="panel"><div id="lines"></div>
+    <div class="legend"><span><i style="background:var(--bad)"></i>いちばん使われているリレー</span><span><i style="background:var(--ok)"></i>中央のリレー</span><span><i style="background:var(--acc)"></i>割り当てが変わった利用者（％／時、1 時間の平均）</span><span><i style="background:var(--pur)"></i>割り当てられなかった利用者（％）</span></div></div>
+
+  <h2>メンバーの書き込みの内訳（夜のピーク）</h2>
+  <div class="panel"><div id="bars"></div>
+    <div class="legend"><span><i style="background:#58a6ff"></i>利用者からの書き込み</span><span><i style="background:#bc8cff"></i>ほかのメンバーから写した投稿</span><span><i style="background:#8b98a8"></i>重複して届いた投稿</span><span><i style="background:#f85149"></i>検査をすり抜けたスパム</span></div>
+    <p class="note">縦線は、そのリレーの書き込みの限界です。</p></div>
+
+  <h2>投票が決まる見込み</h2>
+  <div class="panel"><div id="gov"></div><p class="note">「運営者の過半数の賛成」で決める今の仕様で、メンバーの数ごとに提案が通る確率です（答える割合と賛成の割合は左の値）。</p></div>
+
+  <h2>メンバーの数を変えて比べる</h2>
+  <div class="panel" id="sweepOut"><p class="note">左の「メンバーの数を変えて比べる」を押すと、5・10・20・50 台と今の値で計算します。</p></div>
+
+  <h2>このモデルの前提</h2>
+  <div class="panel note" style="font-size:12.5px;color:var(--fg)">
+    <ul>
+      <li>5 分きざみで計算します。利用者は最初の 6 時間で少しずつ加わり、夜 22 時に使う人が最も多くなります。</li>
+      <li>割り当ては JP-09 の重み（受けられる量 × 調子 × 絞り）と重み付きランデブーハッシュです。ハッシュは試算用の速いものを使っています。</li>
+      <li>割り当ては 24 時間使い続けます。変えるのは、期限が来たとき、割り当てたリレーが止まったとき、負荷が 80 以上になったときです。止まったことに気づくまでに 10 分かかるとしています。</li>
+      <li>宛先を付けない利用者は、今の主要リレー 3 台に書いて、そこから読みます。宛先を付けた投稿は、メンバー全員が保存します。</li>
+      <li>リレーの使い方は、接続数と書き込みのうち、限界に近いほうの割合です。読み込み（REQ）の重さは接続数に含めています。</li>
+      <li>重みの計算はメンバーがまとめとして出し、アプリはまとめの低いほうの中央値を使います。</li>
+    </ul>
+  </div>
+</div>
+</div>
+</main>
+
+<script>
+'use strict';
+// ---------- parameters ----------
+const IDS = ['moveFrac','loadCopy','moveAt','N','U','wr','peak','eph','mix','cmax','wmax','small','adopt','legacyMember','keepLegacy','k','wmode','d','copyCost','dupCost','ephLimit','totalLimit','fail','outage','lie','lieX','detect','cheat','spam','catch','rpo','turnout','yes','hours','seed'];
+const $ = (id) => document.getElementById(id);
+function readParams() {
+  const p = {};
+  for (const id of IDS) { const el = $(id); p[id] = el.type === 'checkbox' ? el.checked : (el.tagName === 'SELECT' ? el.value : Number(el.value)); }
+  return p;
+}
+function writeURL(p) {
+  const q = new URLSearchParams();
+  for (const id of IDS) q.set(id, typeof p[id] === 'boolean' ? (p[id] ? 1 : 0) : p[id]);
+  history.replaceState(null, '', '?' + q.toString());
+}
+function loadURL() {
+  const q = new URLSearchParams(location.search);
+  for (const id of IDS) { if (!q.has(id)) continue; const el = $(id); if (el.type === 'checkbox') el.checked = q.get(id) === '1'; else el.value = q.get(id); }
+}
+
+// ---------- helpers ----------
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function h32(a, b, s) { let x = (Math.imul(a, 0x9E3779B1) ^ Math.imul(b + 1, 0x85EBCA77) ^ s) >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x7feb352d); x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16; return x >>> 0; }
+const lowerMedian = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)]; };
+const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+const fmt = (x) => x >= 100 ? Math.round(x).toLocaleString() : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+function taperStep(load) { if (load < 60) return 4; if (load >= 80) return 0; return Math.round(((80 - load) / 20) * 4); }
+function activity(hour) { // 0..1 of peak, peak at 22h, low at 5h
+  const x = Math.cos(((hour - 22) / 24) * 2 * Math.PI); return 0.25 + 0.75 * (x + 1) / 2;
+}
+
+// ---------- the simulation ----------
+function simulate(p) {
+  const rnd = mulberry32(p.seed * 7919 + p.N);
+  const N = Math.max(2, Math.round(p.N));
+  const steps = Math.round(p.hours * 12);
+  // capacities
+  const relays = [];
+  for (let i = 0; i < N; i++) {
+    let s;
+    if (p.mix === 'equal') s = 1;
+    else if (p.mix === 'tiers') { const f = i / N; s = f < 0.1 ? 1 : f < 0.4 ? Math.sqrt(p.small) : p.small; }
+    else { const z = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd()); s = Math.min(1, Math.max(p.small / 2, Math.exp(z * 0.9) * p.small * 1.5)); }
+    relays.push({ id: i, scale: s });
+  }
+  relays.sort((a, b) => b.scale - a.scale); relays.forEach((r, i) => { r.id = i; });
+  relays[0].scale = 1;
+  for (const r of relays) {
+    r.cConn = p.cmax * r.scale; r.cW = p.wmax * r.scale;
+    r.declConn = r.cConn; r.rttBase = 30 + rnd() * 200;
+    r.down = 0; r.reported = 0; r.util = 0; r.suspectUntil = -1; r.heavySince = -1; r.slotsUp = []; r.slowHist = [];
+    r.legacy = false; r.lie = false; r.cheat = false;
+  }
+  // misdeclared and cheating: small ones first
+  const bySmall = [...relays].reverse();
+  for (let i = 0; i < Math.min(p.lie, N); i++) { bySmall[i].lie = true; bySmall[i].declConn = bySmall[i].cConn * p.lieX; }
+  for (let i = 0; i < Math.min(p.cheat, N); i++) bySmall[(i + p.lie) % N].cheat = true;
+  if (p.legacyMember) for (let i = 0; i < Math.min(3, N); i++) relays[i].legacy = true;
+  const legacy = relays.filter((r) => r.legacy);
+
+  // users
+  const U = Math.round(p.U);
+  const adoptN = Math.round(U * p.adopt);
+  const k = Math.min(Math.max(1, Math.round(p.k)), N);
+  const users = new Array(adoptN);
+  const rampSteps = 6 * 12;
+  for (let u = 0; u < adoptN; u++) users[u] = { slots: null, exp: 0, join: Math.floor(rnd() * rampSteps) };
+  const dEff = p.d > 0 ? Math.min(p.d, N - 1) : N - 1;
+  const wrPerSec = p.wr / 3600, ephPerSec = p.eph / 3600;
+
+  const series = { maxU: [], medU: [], moved: [], unassigned: [], heat: [] };
+  let overloadSteps = 0, overloadRelays = new Set(), movedTotal = 0, unassignedMax = 0, allDownUserSteps = 0, activeUserSteps = 0;
+  let ephDropped = 0, ephTotal = 0, copyDropped = 0, copyTotal = 0, peakBreak = null, peakAct = -1;
+  let lieMaxUtil = 0;
+
+  const weightsFor = () => {
+    // each member computes weights; clients take the lower median over digests
+    const honest = relays.map((r) => {
+      if (r.down) return 0;
+      const up = uptime(r);
+      const speed = 1 / (1 + rtt(r) / 500);
+      const slow = Math.round(Math.min(1, Math.max(0, (up - 95) / 5)) * speed * 4);
+      r.slowHist.push(slow); if (r.slowHist.length > 72) r.slowHist.shift();
+      const held = Math.max(...r.slowHist);
+      return r.declConn * held * taperStep(r.reported);
+    });
+    const digests = relays.filter((r) => !r.down).map((m) => honest.map((w, i) => (m.cheat && i === m.id ? w * 10 : w)));
+    if (!digests.length) return honest;
+    return honest.map((_, i) => lowerMedian(digests.map((d) => d[i])));
+  };
+  function uptime(r) { const s = r.slotsUp; if (!s.length) return 100; let ok = 0; for (const x of s) ok += x; return (ok / s.length) * 100; }
+  function rtt(r) { return r.rttBase * (r.util > 1 ? 5 : r.util > 0.9 ? 2 : 1); }
+  function assign(u, w, now) {
+    const scores = [];
+    for (const r of relays) {
+      const ww = w[r.id];
+      if (!(ww > 0) || r.down || r.reported >= 80 || (p.detect && r.suspectUntil > now)) continue;
+      const x = (h32(u, r.id, p.seed) + 1) / 4294967297;
+      scores.push([ww / -Math.log(x), r.id]);
+    }
+    if (scores.length < k) return null;
+    scores.sort((a, b) => b[0] - a[0]);
+    return scores.slice(0, k).map((s) => s[1]);
+  }
+
+  const leaves = (r) => (r.down && r.downSeen) || (p.moveAt === '80' && r.reported >= 80) || (p.moveAt === '100' && r.reported >= 100);
+  let movedHourMax = 0, movedHour = 0; const mvSum = { down: 0, load: 0, exp: 0 };
+  let w = weightsFor();
+  for (let t = 0; t < steps; t++) {
+    const hour = (t / 12) % 24;
+    const act = activity(hour) * p.peak;
+    // failures
+    for (const r of relays) {
+      if (r.down > 0) { r.down--; r.slotsUp.push(0); }
+      else { if (rnd() < p.fail / 288) r.down = Math.max(1, Math.round((-Math.log(rnd() + 1e-9) * p.outage) / 5)); r.slotsUp.push(r.down ? 0 : 1); }
+      if (r.slotsUp.length > 288) r.slotsUp.shift();
+    }
+    if (t % 3 === 0) w = weightsFor();
+    // assignments
+    let moved = 0, unassigned = 0, joined = 0, mvDown = 0, mvLoad = 0, mvExp = 0;
+    for (let u = 0; u < adoptN; u++) {
+      const us = users[u];
+      if (us.join > t) continue;
+      joined++;
+      let need = !us.slots || us.exp <= t, cause = us.slots ? 'exp' : 'new';
+      if (!need) for (const s of us.slots) {
+        if (leaves(relays[s])) {
+          const isLoad = !relays[s].down;
+          // when a relay is busy, only part of its users move at each check
+          if (isLoad && h32(u, t, 7) / 4294967296 >= p.moveFrac) continue;
+          need = true; cause = isLoad ? 'load' : 'down'; break;
+        }
+      }
+      if (need) {
+        let ns = assign(u, w, t);
+        if (ns && us.slots && us.exp > t) { // keep the usable ones, replace the rest
+          const keep = us.slots.filter((s) => !(relays[s].down && relays[s].downSeen) && !(cause === 'load' && leaves(relays[s])));
+          const add = ns.filter((s) => !keep.includes(s)).slice(0, k - keep.length);
+          ns = keep.concat(add);
+        }
+        if (ns) {
+          if (us.slots && ns.join() !== us.slots.join()) { moved++; if (cause === 'down') mvDown++; else if (cause === 'load') mvLoad++; else mvExp++; }
+          us.slots = ns; us.exp = t + 288 + (u % 12);
+        }
+        else { us.slots = null; unassigned++; }
+      }
+    }
+    movedTotal += moved;
+    movedHour += joined ? mvLoad / joined : 0;
+    if (t > rampSteps && joined) { mvSum.down += mvDown / joined; mvSum.load += mvLoad / joined; mvSum.exp += mvExp / joined; }
+    if (t % 12 === 11) { if (t > rampSteps) movedHourMax = Math.max(movedHourMax, movedHour); movedHour = 0; }
+    for (const r of relays) r.downSeen = r.down > 0; // noticed at the next step (≈10 min with the 5-min check)
+
+    // loads
+    const conn = new Float64Array(N), cw = new Float64Array(N), origin = new Float64Array(N);
+    let activeAdopters = 0, allDown = 0;
+    for (let u = 0; u < adoptN; u++) {
+      const us = users[u];
+      if (us.join > t || !us.slots) continue;
+      if (h32(u, t >> 2, 99) / 4294967296 > act) continue; // not online now
+      activeAdopters++;
+      const sl = us.slots;
+      const readN = p.wmode === 'all' ? sl.length : Math.min(2, sl.length);
+      for (let i = 0; i < readN; i++) if (!relays[sl[i]].down) conn[sl[i]]++;
+      // write target
+      if (p.wmode === 'all') { for (const s of sl) if (!relays[s].down) { cw[s] += wrPerSec; } }
+      else { const first = sl.find((s) => !relays[s].down); if (first !== undefined) { cw[first] += wrPerSec; origin[first] += wrPerSec; } else allDown++; }
+      if (p.wmode === 'all') { const first = sl.find((s) => !relays[s].down); if (first !== undefined) origin[first] += wrPerSec; else allDown++; }
+    }
+    allDownUserSteps += allDown; activeUserSteps += activeAdopters;
+    // non-adopters (and adopters keeping NIP-65) on the legacy relays
+    const nonAdoptActive = (U - adoptN) * act * Math.min(1, t / rampSteps + 0.2);
+    const keepN = p.keepLegacy && p.adopt < 1 ? activeAdopters : 0;
+    for (const r of legacy) {
+      if (r.down) continue;
+      conn[r.id] += nonAdoptActive + keepN;
+      cw[r.id] += nonAdoptActive * wrPerSec; // Japanese clients write to all their relays
+    }
+    // tagged traffic
+    const T = activeAdopters * wrPerSec;
+    const spamPass = p.spam * (1 - p.catch);
+    const Tall = T + spamPass;
+    const ephT = activeAdopters * ephPerSec;
+    let peakTotalW = 0;
+    const breakdown = [];
+    for (const r of relays) {
+      if (r.down) { r.util = 0; continue; }
+      let copy = Math.max(0, T - origin[r.id]) * p.copyCost;
+      const spamIn = spamPass * (1 - p.catch); // passed the first member, now this one's checks
+      let dup = Tall * Math.max(0, dEff - 1) * p.dupCost;
+      if (p.wmode === 'all') dup += T * Math.max(0, k - 1) / N * p.dupCost * N / k; // own copies arriving again
+      if (p.totalLimit > 0 && copy + spamIn > p.totalLimit) { copyDropped += copy + spamIn - p.totalLimit; copy = Math.max(0, p.totalLimit - spamIn); }
+      copyTotal += Math.max(0, T - origin[r.id]);
+      // ephemeral: live copy, limited
+      const ephIn = ephT;
+      ephTotal += ephIn;
+      if (p.ephLimit > 0 && ephIn > p.ephLimit) ephDropped += ephIn - p.ephLimit;
+      const ephLoad = Math.min(ephIn, p.ephLimit > 0 ? p.ephLimit : ephIn) * 0.2;
+      const writes = cw[r.id] + copy + dup + spamIn + ephLoad;
+      const uc = conn[r.id] / r.cConn, uw = writes / r.cW;
+      r.util = Math.max(uc, uw);
+      // load is the share of the declared capacity (100 = capacity), rounded to 5
+      const repWrites = p.loadCopy ? writes : cw[r.id];
+      r.reported = Math.min(100, Math.round(Math.max(conn[r.id] / r.declConn, repWrites / (r.cW * (r.declConn / r.cConn))) * 100 / 5) * 5);
+      r.copyShare = writes > 0 ? (writes - cw[r.id]) / writes : 0;
+      breakdown.push({ id: r.id, client: cw[r.id], copy, dup, spam: spamIn, cap: r.cW, uc, uw });
+      // misdeclared detection: heavy while reporting low
+      if (r.util > 1 && r.reported < 60) { if (r.heavySince < 0) r.heavySince = t; if (t - r.heavySince >= 12) r.suspectUntil = t + 288; } else r.heavySince = -1;
+      if (r.lie) lieMaxUtil = Math.max(lieMaxUtil, r.util);
+      if (r.util > 1) { overloadRelays.add(r.id); }
+    }
+    if (relays.some((r) => r.util > 1)) overloadSteps++;
+    if (act > peakAct && t > rampSteps) { peakAct = act; peakBreak = breakdown; }
+    const utils = relays.filter((r) => !r.down).map((r) => r.util);
+    series.maxU.push(Math.max(0, ...utils));
+    series.medU.push(utils.length ? lowerMedian(utils) : 0);
+    series.moved.push(joined ? moved / joined : 0);
+    series.unassigned.push(joined ? unassigned / joined : 0);
+    unassignedMax = Math.max(unassignedMax, joined ? unassigned / joined : 0);
+    if (t % 3 === 0) series.heat.push(relays.map((r) => (r.down ? -1 : r.util)));
+  }
+
+  // per-run summaries
+  const peakT = (adoptN * p.peak) * wrPerSec + p.spam * (1 - p.catch);
+  const minW = Math.min(...relays.map((r) => r.cW));
+  const operators = Math.max(1, Math.round(N / p.rpo));
+  return {
+    p, N, relays, series, k, dEff, adoptN, U, legacy,
+    overloadShare: overloadSteps / steps, overloadRelays: overloadRelays.size,
+    movedPerHour: (movedTotal / Math.max(1, adoptN)) / p.hours, movedHourMax,
+    mvHour: { down: mvSum.down / Math.max(1, p.hours - 6), load: mvSum.load / Math.max(1, p.hours - 6), exp: mvSum.exp / Math.max(1, p.hours - 6) },
+    overloadMembersOnly: relays.filter((x) => !x.legacy && overloadRelays.has(x.id)).length,
+    copyOverload: (peakBreak || []).filter((b) => b.uw > 1 && (b.copy + b.dup) > b.client).length,
+    unassignedMax, allDownShare: activeUserSteps ? allDownUserSteps / activeUserSteps : 0,
+    ephDropShare: ephTotal ? ephDropped / ephTotal : 0, copyDropShare: copyTotal ? copyDropped / copyTotal : 0,
+    peakBreak, peakT, minW, lieMaxUtil,
+    links: N * dEff, copyTrafficPeak: N * dEff * peakT, hops: dEff >= N - 1 ? 1 : Math.ceil(Math.log(N) / Math.log(Math.max(2, dEff))),
+    storageGBday: peakT * 0.6 * 86400 * 1.2e-6, // average ≈ 60% of peak, ~1.2 KB per event
+    spamStoredDay: p.spam * (1 - p.catch) * (1 - p.catch) * 86400,
+    operators, govPass: passProb(operators, p.turnout * p.yes),
+  };
+}
+
+// P(Binomial(n, q) > n/2)
+function passProb(n, q) {
+  let s = 0, c = 1;
+  const need = Math.floor(n / 2) + 1;
+  // log-space binomial
+  const lg = (x) => { let r = 0; for (let i = 2; i <= x; i++) r += Math.log(i); return r; };
+  for (let i = need; i <= n; i++) s += Math.exp(lg(n) - lg(i) - lg(n - i) + i * Math.log(Math.max(q, 1e-12)) + (n - i) * Math.log(Math.max(1 - q, 1e-12)));
+  return Math.min(1, s);
+}
+
+// ---------- findings ----------
+function findings(r) {
+  const p = r.p, out = [];
+  const add = (level, title, body, fix) => out.push({ level, title, body, fix });
+  const legacyIds = new Set(r.legacy.map((x) => x.id));
+  const pb = r.peakBreak || [];
+  // 1. every member must take every addressed write
+  const smallest = r.relays[r.relays.length - 1];
+  const need = r.peakT * p.copyCost;
+  if (need > smallest.cW * 0.8) add('bad', '小さいメンバーが、クラスター全体の書き込みを受けきれません',
+    `宛先の付いた投稿は全員が保存するので、どのメンバーも夜のピークに毎秒 ${fmt(need)} 件を処理します。いちばん小さいメンバーの限界は毎秒 ${fmt(smallest.cW)} 件です。割り当てで利用者をばらけさせても、この量は減りません。`,
+    'ポリシーの加入の条件に「書き込みの限界がクラスター全体の量の 1.5 倍以上」を足す。またはメンバーを大きさで分け、小さいリレーは読む専門（写すだけで割り当てない）にする。');
+  else if (need > smallest.cW * 0.5) add('warn', '小さいメンバーの書き込みに余裕がありません',
+    `夜のピークに毎秒 ${fmt(need)} 件を、いちばん小さいメンバー（限界 毎秒 ${fmt(smallest.cW)} 件）も処理します。宛先を付ける人が増えるほど、この量は増えます。`, '加入の条件に、書き込みの限界の下限を足す。');
+  // 2. overload
+  if (r.overloadRelays > 0) {
+    const over = pb.filter((b) => Math.max(b.uc, b.uw) > 1);
+    const legacyOver = over.filter((b) => legacyIds.has(b.id)).length;
+    const why = over.length ? (over.filter((b) => b.uw > b.uc).length >= over.length / 2 ? '書き込み' : '接続数') : '一時的な集中';
+    add(r.overloadMembersOnly ? 'bad' : 'warn', `限界を超えたリレーがありました（${r.overloadRelays} 台、うち今の主要リレー ${r.overloadRelays - r.overloadMembersOnly} 台）`,
+      `主な原因は${why}です。${legacyOver ? `そのうち ${legacyOver} 台は今の主要リレーで、宛先を付けない利用者がまだ集まっています。` : ''}`,
+      legacyOver ? '移行が進むまでは今と同じ集中が残る。移行の割合を上げた試算と比べる。' : '受けられる量を見直すか、メンバーを増やす。');
+  }
+  // 2b. stampede
+  if (r.movedHourMax > 0.2) {
+    const copyDriven = p.loadCopy && r.copyOverload > 0;
+    add('bad', `負荷のせいで利用者が行ったり来たりしました（1 時間に最大 ${pct(r.movedHourMax)}）`,
+      copyDriven ? '負荷が高い原因は、ほかのメンバーから写した投稿の書き込みです。この量はどのメンバーでも同じなので、利用者が移っても下がりません。移った先も同じ理由で負荷が高く、また移ります。'
+        : p.moveAt === '80' ? '負荷が 80 を超えたリレーから、使っている利用者が全員離れ、移った先も 80 を超えて、また移る、が続きました。新しい利用者を止める合図（80）で、今の利用者まで動かしているためです。'
+        : '限界を超えたリレーの利用者が、まとめて移りました。',
+      copyDriven ? '負荷（load）は、接続数と利用者から直接受けた書き込みだけで出す。写し合いの重さは割り当てでは減らせないので、加入の条件（書き込みの限界）で扱う。左の「負荷に、写し合いの書き込みを含める」を外すと比べられる。'
+        : p.moveAt === '80' ? '今の利用者が移るのは「止まったとき」か「限界（100）を超えたとき」だけにする。80 は新しい利用者を止めるだけにする。'
+        : `1 回に移る人数に上限を設ける（混んだリレーの利用者のうち一部だけを移し、残りは次の確認で）。左の「1 回に移る割合」を 0.2 くらいにすると比べられる。`);
+  }
+  if (r.mvHour.down > 0.005) add('info', `止まったリレーから移る利用者は、1 時間あたり平均 ${pct(r.mvHour.down, 1)}`,
+    `1 台が止まると、そのリレーを割り当てられた利用者（全体の約 ${pct(Math.min(1, r.k / r.N))}）が移ります。戻ってきても、割り当ての期限（24 時間）までは戻りません。`, r.N <= 5 ? 'メンバーが少ないと 1 台の障害で動く人が多い。メンバーを増やすか k を減らす。' : null);
+  // 3. unassigned
+  if (r.unassignedMax > 0.01) add('bad', `割り当てられない利用者が出ました（最大 ${pct(r.unassignedMax, 1)}）`,
+    '負荷が 80 以上のリレーと止まっているリレーを除くと、k 台に届かない時間がありました。その利用者は NIP-65 に戻ります。', 'メンバーを増やすか、k を減らす。k 台に届かなくても、残りの台数で割り当てる決まりにする。');
+  // 4. all slots down
+  if (r.allDownShare > 0.001) add('warn', `書ける先がなかった利用者の時間が ${pct(r.allDownShare, 2)} ありました`,
+    '割り当てた k 台が同時に止まり、止まったことに気づくまでの間に書けませんでした。', 'k を増やすか、止まったことに気づくまでの時間を短くする（報告の間隔を短くする）。');
+  // 5. full mesh
+  if (r.dEff >= r.N - 1 && r.N >= 20) add('warn', `全員から取り込むと、つながりが ${r.links.toLocaleString()} 本になります`,
+    `${r.N} 台が互いに取り込むと、夜のピークに毎秒 ${fmt(r.copyTrafficPeak)} 件がリレーの間を流れます。ほとんどは重複して届く投稿です。`,
+    `取り込む相手を 3〜5 台に絞る（その場合、${Math.ceil(Math.log(r.N) / Math.log(4))} 回ほど写って全員に届く）。仕様に「取り込む相手は最大 d 台」を足す。`);
+  // 6. governance
+  if (r.govPass < 0.5) add('bad', `投票がほとんど通りません（通る見込み ${pct(r.govPass)}）`,
+    `運営者 ${r.operators} 人のうち過半数が「賛成」と答える必要があります。答える人が ${pct(p.turnout)} だと、全員が賛成でも過半数に届きにくくなります。人数が増えるほど通りにくくなります。`,
+    '「答えた人の過半数、ただし答えた人が運営者の 1/3 以上」のように、答えた人で数える決まりにする。');
+  else if (r.govPass < 0.9) add('warn', `投票が通らないことがあります（通る見込み ${pct(r.govPass)}）`, `運営者 ${r.operators} 人の過半数の賛成が要ります。`, '答えた人で数える決まりを検討する。');
+  // 7. lie
+  if (p.lie > 0) {
+    if (r.lieMaxUtil > 1.2) add('bad', `書き間違えたリレーに利用者が集まりすぎました（限界の ${pct(r.lieMaxUtil)}）`, p.detect ? '外から見つけるまでの 1 時間に集まりました。' : '外から見つける仕組みを切っています。', '見つけるまでの時間を短くする。利用者が一度に加わらないようにする。');
+    else add('ok', `書き間違えたリレーは、限界の ${pct(r.lieMaxUtil)} で止まりました`, '外からの測定で見つけて、新しい利用者を止めています。');
+  }
+  // 8. cheating digests
+  if (p.cheat > 0) {
+    const share = p.cheat / r.N;
+    if (share >= 0.5) add('bad', 'まとめを甘く出すメンバーが半数以上です', '低いほうの中央値でも、甘い値が使われます。', 'まとめを出すメンバーを信頼できる運営者に限る。');
+    else add('ok', `まとめを甘く出すメンバー（${p.cheat} 台）の影響は抑えられました`, '低いほうの中央値を使うので、半数未満の甘い値は使われません。');
+  }
+  // 9. ephemeral
+  if (r.ephDropShare > 0.01) add('bad', `エフェメラルの ${pct(r.ephDropShare)} が上限で落ちました`,
+    `宛先の付いたエフェメラルは全員に流れるので、各メンバーが受ける量は利用者全体の量です。上限（毎秒 ${p.ephLimit} 件）を超えた分は、別のメンバーにいる相手に届きません。`,
+    'エフェメラルは全員に流さず、相手のいるメンバーにだけ届ける（同じ部屋の人を同じリレーに割り当てる、JP-09 の範囲の割り当てを使う）。');
+  // 10. spam
+  if (p.spam > 0) add(r.spamStoredDay > 1000 ? 'bad' : 'warn', `検査をすり抜けたスパムが、各メンバーに 1 日 ${Math.round(r.spamStoredDay).toLocaleString()} 件残ります`,
+    `宛先を付ければ 1 回の書き込みで全員に写るので、最初のメンバーの検査をすり抜けた分が、全員に届きます（各メンバーの検査も通しての数）。`,
+    '宛先付きの投稿には、作者ごとの上限をクラスター全体で数える。ワードミュートなどの検査の内容をメンバーで合わせる（BAN のリストは共有しない）。');
+  if (p.totalLimit > 0 && r.copyDropShare > 0.001) add('warn', `写す量の上限で、ふつうの投稿の ${pct(r.copyDropShare, 1)} が遅れました`, '落ちた分は、あとの NIP-77 の同期で埋まります。', '上限をクラスター全体の量より大きくする。');
+  // 11. write all
+  if (p.wmode === 'all') add('warn', 'k 台すべてに書くと、同じ投稿が重複して届きます',
+    `各メンバーは、利用者から 1 回、ほかのメンバーから最大 ${Math.min(r.k - 1, r.dEff)} 回、同じ投稿を受けます。作者ごとの上限を重複込みで数えると、ふつうの利用者が上限に引っかかります。`,
+    '書くのは 1 台目だけにする。上限は初めて見た投稿だけで数える。');
+  // 12. transition
+  if (p.adopt < 1) {
+    if (!p.legacyMember && !p.keepLegacy) add('bad', '宛先を付けない利用者から、宛先を付けた利用者の投稿が見えません',
+      '今の主要リレーがメンバーでなく、宛先を付けた利用者はそこに書かないためです。', '移行期間中は、今の主要リレーにもメンバーになってもらうか、宛先を付けた利用者も NIP-65 の書き込み先に書く。');
+    else if (!p.legacyMember) add('warn', '今の主要リレーがメンバーでないと、宛先を付けない利用者は、宛先を付けた投稿を読めません',
+      '宛先を付けた利用者が NIP-65 の書き込み先にも書けば届きますが、書き込みが増えます。', '移行期間中は、今の主要リレーにもメンバーになってもらう。');
+    const lg = pb.filter((b) => legacyIds.has(b.id));
+    if (lg.length && p.adopt < 0.5) add('warn', `移行の割合が ${pct(p.adopt)} のうちは、負荷は今の主要リレーに残ります`,
+      `宛先を付けない利用者は、今までどおり主要リレーにつなぎます。${p.keepLegacy ? '宛先を付けた利用者も、NIP-65 のリレーにつなぎ続けるので、主要リレーの接続数は減りません。' : ''}`,
+      '対応アプリの利用者が NIP-65 のリレーにつなぐのは読むときだけにし、書くのは割り当てた先だけにする。');
+  }
+  // 13. storage
+  add('info', `どのメンバーも、宛先の付いた投稿を 1 日 約 ${r.storageGBday.toFixed(2)} GB 保存します`,
+    'メンバーの数を増やしても、1 台あたりの保存量は減りません。クラスターで減るのは、接続数と、利用者から直接受ける書き込みです。', '加入の条件に、ディスクの空きを足す。古い投稿の保存期間をメンバーで決める。');
+  if (!out.some((f) => f.level === 'bad')) add('ok', 'この条件では、大きな問題は見つかりませんでした', `メンバー ${r.N} 台、宛先を付ける利用者 ${r.adoptN.toLocaleString()} 人。`);
+  const order = { bad: 0, warn: 1, ok: 2, info: 3 };
+  return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+// ---------- drawing ----------
+function color(u) { if (u < 0) return '#555'; if (u > 1) return '#f85149'; if (u > 0.8) return '#b8860b'; if (u > 0.5) return '#2f7d4a'; return '#1f3a5f'; }
+function drawHeat(r) {
+  const rows = r.N, cols = r.series.heat.length, W = 900, L = 40;
+  const ch = Math.max(3, Math.min(14, Math.floor(420 / rows))), cw = (W - L) / cols, H = rows * ch + 20;
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let c = 0; c < cols; c++) for (let i = 0; i < rows; i++) {
+    const u = r.series.heat[c][i];
+    s += `<rect x="${(L + c * cw).toFixed(1)}" y="${i * ch}" width="${(cw + 0.6).toFixed(1)}" height="${ch - (ch > 5 ? 1 : 0)}" fill="${color(u)}"/>`;
+  }
+  if (ch >= 8) r.relays.forEach((x, i) => { s += `<text x="${L - 4}" y="${i * ch + ch - 2}" text-anchor="end" font-size="${Math.min(11, ch)}" fill="#8b98a8">${x.legacy ? '★' : ''}${x.lie ? '✕' : ''}${i + 1}</text>`; });
+  for (let h = 0; h <= r.p.hours; h += 6) { const x = L + (h * 4) * cw; s += `<text x="${x}" y="${H - 4}" font-size="11" fill="#8b98a8">${h}h</text>`; }
+  return s + '</svg>';
+}
+function drawLines(r) {
+  const W = 900, H = 220, L = 40, n = r.series.maxU.length;
+  const maxY = Math.max(1.2, ...r.series.maxU) ;
+  const X = (i) => L + (i / (n - 1)) * (W - L - 10), Y = (v) => H - 20 - (v / maxY) * (H - 30);
+  const path = (arr, f = (v) => v) => arr.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(f(v)).toFixed(1)}`).join('');
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (const g of [0.5, 0.8, 1]) s += `<line x1="${L}" x2="${W - 10}" y1="${Y(g)}" y2="${Y(g)}" stroke="${g === 1 ? '#f85149' : '#2a3340'}" stroke-dasharray="4 4"/><text x="${L - 4}" y="${Y(g) + 4}" text-anchor="end" font-size="11" fill="#8b98a8">${g * 100}%</text>`;
+  s += `<path d="${path(r.series.maxU)}" fill="none" stroke="#f85149" stroke-width="1.6"/>`;
+  s += `<path d="${path(r.series.medU)}" fill="none" stroke="#3fb950" stroke-width="1.6"/>`;
+  // moved users per hour, smoothed over an hour, clamped to the chart
+  const mvRaw = r.series.moved.map((v) => v * 12);
+  const mv = mvRaw.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 11); j <= i; j++) { s += mvRaw[j]; c++; } return Math.min(maxY, s / c); });
+  s += `<path d="${path(mv)}" fill="none" stroke="#58a6ff" stroke-width="1.2"/>`;
+  s += `<path d="${path(r.series.unassigned)}" fill="none" stroke="#bc8cff" stroke-width="1.2"/>`;
+  for (let h = 0; h <= r.p.hours; h += 6) s += `<text x="${X(h * 12)}" y="${H - 4}" font-size="11" fill="#8b98a8">${h}h</text>`;
+  return s + '</svg>';
+}
+function drawBars(r) {
+  const b = r.peakBreak || []; if (!b.length) return '<p class="note">データがありません。</p>';
+  const show = b.length > 30 ? b.filter((_, i) => i < 15 || i >= b.length - 15) : b;
+  const W = 900, rowH = 14, L = 50, H = show.length * rowH + 10;
+  const maxX = Math.max(...show.map((x) => x.client + x.copy + x.dup + x.spam)) * 1.3 || 1;
+  const X = (v) => L + (v / maxX) * (W - L - 10);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  show.forEach((x, i) => {
+    const y = i * rowH; let at = 0;
+    for (const [v, c] of [[x.client, '#58a6ff'], [x.copy, '#bc8cff'], [x.dup, '#8b98a8'], [x.spam, '#f85149']]) { if (v > 0) s += `<rect x="${X(at)}" y="${y}" width="${Math.max(0.5, X(at + v) - X(at))}" height="${rowH - 3}" fill="${c}"/>`; at += v; }
+    if (x.cap <= maxX) s += `<line x1="${X(x.cap)}" x2="${X(x.cap)}" y1="${y - 1}" y2="${y + rowH - 2}" stroke="#e6edf3" stroke-width="2"/>`;
+    else s += `<text x="${W - 12}" y="${y + 10}" text-anchor="end" font-size="10" fill="#8b98a8">限界 ${fmt(x.cap)} →（${pct((x.client + x.copy + x.dup + x.spam) / x.cap)}）</text>`;
+    s += `<text x="${L - 4}" y="${y + 10}" text-anchor="end" font-size="10" fill="#8b98a8">${r.relays[x.id].legacy ? '★' : ''}${x.id + 1}</text>`;
+  });
+  return s + `</svg><p class="note">${b.length > 30 ? '大きい 15 台と小さい 15 台だけを出しています。' : ''}単位は件／秒。</p>`;
+}
+function drawGov(p) {
+  const W = 900, H = 180, L = 40, maxN = 60;
+  const X = (n) => L + ((n - 2) / (maxN - 2)) * (W - L - 10), Y = (v) => H - 20 - v * (H - 30);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (const g of [0, 0.5, 1]) s += `<line x1="${L}" x2="${W - 10}" y1="${Y(g)}" y2="${Y(g)}" stroke="#2a3340"/><text x="${L - 4}" y="${Y(g) + 4}" text-anchor="end" font-size="11" fill="#8b98a8">${g * 100}%</text>`;
+  let d = '';
+  for (let n = 2; n <= maxN; n++) { const ops = Math.max(1, Math.round(n / p.rpo)); d += `${n === 2 ? 'M' : 'L'}${X(n)},${Y(passProb(ops, p.turnout * p.yes))}`; }
+  s += `<path d="${d}" fill="none" stroke="#58a6ff" stroke-width="2"/>`;
+  for (const n of [5, 10, 20, 50]) s += `<text x="${X(n)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="#8b98a8">${n}台</text>`;
+  const ops = Math.max(1, Math.round(p.N / p.rpo));
+  if (p.N <= maxN) s += `<circle cx="${X(p.N)}" cy="${Y(passProb(ops, p.turnout * p.yes))}" r="5" fill="#f85149"/>`;
+  return s + '</svg>';
+}
+function renderStats(r) {
+  const cards = [
+    ['限界を超えたリレー（主要リレーを除く）', `${r.overloadMembersOnly} 台`, r.overloadMembersOnly ? 'bad' : 'ok'],
+    ['割り当てられない利用者（最大）', pct(r.unassignedMax, 1), r.unassignedMax > 0.01 ? 'bad' : 'ok'],
+    ['負荷で移った利用者（最大）', `${pct(r.movedHourMax)}／時`, r.movedHourMax > 0.2 ? 'bad' : r.movedHourMax > 0.05 ? 'warn' : 'ok'],
+    ['投票が通る見込み', pct(r.govPass), r.govPass < 0.5 ? 'bad' : r.govPass < 0.9 ? 'warn' : 'ok'],
+    ['全員が処理する書き込み（ピーク）', `${fmt(r.peakT)} 件/秒`, r.peakT * r.p.copyCost > r.minW * 0.8 ? 'bad' : 'ok'],
+    ['いちばん小さいメンバーの限界', `${fmt(r.minW)} 件/秒`, ''],
+    ['リレーの間のつながり', `${r.links.toLocaleString()} 本`, r.links > 400 ? 'warn' : ''],
+    ['1台の保存量', `${r.storageGBday.toFixed(2)} GB/日`, ''],
+  ];
+  return cards.map(([l, v, c]) => `<div class="stat ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+function renderFindings(list) {
+  return list.map((f) => `<div class="finding ${f.level}"><b>${f.title}</b><p>${f.body}</p>${f.fix ? `<p class="fix">対処：${f.fix}</p>` : ''}</div>`).join('');
+}
+
+// ---------- run ----------
+let timer = null;
+function run() {
+  const p = readParams(); writeURL(p);
+  document.querySelectorAll('#npresets button').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === p.N));
+  $('busy').textContent = '計算中…';
+  setTimeout(() => {
+    const t0 = performance.now();
+    const r = simulate(p);
+    $('stats').innerHTML = renderStats(r);
+    $('findings').innerHTML = renderFindings(findings(r));
+    $('heat').innerHTML = drawHeat(r);
+    $('lines').innerHTML = drawLines(r);
+    $('bars').innerHTML = drawBars(r);
+    $('gov').innerHTML = drawGov(p);
+    $('busy').textContent = `計算 ${(performance.now() - t0).toFixed(0)} ms。メンバー ${r.N} 台、利用者 ${r.U.toLocaleString()} 人（宛先を付ける人 ${r.adoptN.toLocaleString()} 人）、${p.hours} 時間。`;
+  }, 10);
+}
+function sweep() {
+  const base = readParams();
+  const ns = [...new Set([5, 10, 20, 50, base.N])].sort((a, b) => a - b);
+  $('sweepOut').innerHTML = '<p class="note">計算中…</p>';
+  setTimeout(() => {
+    const rows = ns.map((n) => { const r = simulate({ ...base, N: n }); return { n, r, bad: findings(r).filter((f) => f.level === 'bad').map((f) => f.title) }; });
+    let h = '<table><tr><th>メンバー</th><th>限界を超えた台数</th><th>使い方の最大</th><th>割り当てられない（最大）</th><th>変わる利用者／時</th><th>つながり</th><th>投票が通る見込み</th><th>小さいメンバーの余裕</th></tr>';
+    for (const { n, r } of rows) {
+      const mx = Math.max(...r.series.maxU);
+      h += `<tr><td>${n} 台</td><td>${r.overloadRelays}</td><td>${pct(mx)}</td><td>${pct(r.unassignedMax, 1)}</td><td>${(r.movedPerHour * 100).toFixed(2)}%</td><td>${r.links.toLocaleString()}</td><td>${pct(r.govPass)}</td><td>${pct(1 - (r.peakT * base.copyCost) / r.minW)}</td></tr>`;
+    }
+    h += '</table>';
+    for (const { n, bad } of rows) if (bad.length) h += `<p class="note"><b>${n} 台</b>：${bad.join(' / ')}</p>`;
+    $('sweepOut').innerHTML = h;
+  }, 10);
+}
+for (const n of [5, 10, 20, 50]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${n} 台`; b.dataset.n = n; b.onclick = () => { $('N').value = n; run(); }; $('npresets').appendChild(b); }
+loadURL();
+$('params').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+$('params').addEventListener('change', () => { clearTimeout(timer); timer = setTimeout(run, 50); });
+$('sweep').onclick = sweep;
+run();
+</script>
+</body>
+</html>

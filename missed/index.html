@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src https: data:; connect-src wss: https:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Nostrすれ違いチェック</title>
+<meta name="description" content="フォローしているのに投稿が見えていないかもしれない相手を、Nostrのリレーを調べて探します。">
+<style>
+:root{color-scheme:light;--fg:#17232b;--dim:#52636e;--line:#dbe3e7;--main:#0b6b4b;--soft:#eef7f3}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--fg);font:16px/1.7 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:1.7rem;line-height:1.35;margin:0 0 8px}h2{font-size:1.25rem;line-height:1.45;margin:0 0 6px}p{margin:8px 0}a{color:var(--main)}
+form{margin:20px 0;padding:18px;background:var(--soft);border-radius:12px}
+label{display:block;font-weight:700;margin:0 0 4px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid #7d919c;border-radius:8px;background:#fff}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.row select{width:auto}
+button{padding:10px 18px;border:1px solid var(--main);border-radius:8px;background:#fff;color:var(--main);font-weight:700;cursor:pointer}
+#go{background:var(--main);color:#fff;flex:1;min-width:150px}
+:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+form details{margin-top:12px}summary{cursor:pointer;font-weight:700}
+.sub,.note,.line{color:var(--dim);font-size:.875rem}#error{color:#b3261e;font-weight:700}#error:empty{display:none}
+progress{width:100%;height:12px;accent-color:var(--main)}
+.me{display:flex;align-items:center;gap:14px;font-size:1.15rem;overflow-wrap:anywhere}
+.icon{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#d5e6df;color:var(--main);display:grid;place-items:center;font-weight:700}
+.icon.big{width:64px;height:64px;font-size:1.5rem}.icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat b{display:block;font-size:2rem;line-height:1.2}.stat span{font-size:.875rem}
+section{margin-top:36px}section>details{margin-top:14px}
+ul{list-style:none;margin:6px 0 0;padding:0}section>details li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.body{flex:1;min-width:0;overflow-wrap:anywhere}.top{display:flex;justify-content:space-between;gap:12px}.name{font-weight:700;min-width:0}.count{white-space:nowrap;font-variant-numeric:tabular-nums}
+.mutual{color:var(--main)}.bar{height:6px;border-radius:3px;background:#e4eaed;margin:5px 0;overflow:hidden}.bar i{display:block;height:100%;background:#c2571a}
+.tip,.warn,.good{margin:14px 0;padding:12px 14px;border-radius:8px;overflow-wrap:anywhere}.tip,.good{background:var(--soft)}.warn{background:#fff3e0}
+.more{margin:8px 0}.info{margin-top:32px;overflow-wrap:anywhere}#about{margin-top:44px;border-top:1px solid var(--line);padding-top:20px}#about li{margin:6px 0 6px 1.2em;list-style:disc}
+</style>
+</head>
+<body>
+<main>
+<h1>Nostrすれ違いチェック</h1>
+<p>フォローしているのに投稿が見えていないかもしれない相手を探します。相互フォローの相手に、自分の投稿が見えていない可能性も調べます。</p>
+<form id="form">
+  <label for="id">自分の公開鍵</label>
+  <input id="id" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="npub1… または name@example.com">
+  <div class="row">
+    <select id="days" aria-label="調べる期間"><option value="7">直近7日間</option><option value="30">直近30日間</option></select>
+    <button type="button" id="ext" hidden>拡張機能から入力</button>
+    <button id="go">計測する</button>
+  </div>
+  <details id="own"><summary>読み込み先リレーを自分で指定する</summary>
+    <p class="sub">空欄なら、公開している一覧（NIP-65）を使います。アプリで別のリレーを使っている場合は、1行に1つ入力してください。</p>
+    <textarea id="relays" rows="4" aria-label="読み込み先リレー" autocapitalize="off" spellcheck="false" placeholder="wss://yabu.me"></textarea>
+  </details>
+</form>
+<p id="error" role="alert"></p>
+<div id="progress" hidden><p id="step" role="status"></p><progress id="meter" max="1" value="0" aria-label="計測の進み具合"></progress><p class="sub">フォローが多いと数分かかります。受信するデータは数十MBになることがあるため、Wi-Fiでの利用をおすすめします。</p></div>
+<div id="result" hidden></div>
+<section id="about">
+<h2>判定のしかた</h2>
+<ul>
+<li>リレーの一覧が重なっているかではなく、投稿が実際にそのリレーにあるかで判定します。</li>
+<li>相手の投稿は、利用者の多いリレーと、相手の書き込み先のうちフォロー相手がよく使うリレーから探します。どこにも見つからない投稿は数えられません。</li>
+<li>本人が削除を依頼した投稿は、確認できた範囲で除きます。</li>
+<li>アプリが一覧にないリレーも読んでいれば、ここで「見当たらない」と出ても実際には見えています。</li>
+</ul>
+<h2>送信される情報</h2>
+<p>計測はブラウザの中だけで行い、投稿や設定の変更はしません。秘密鍵も使いません。調べるリレーとアイコンの配信元には、通常の閲覧と同じようにIPアドレスが伝わります。リレーには、調べている公開鍵や投稿のIDも伝わります。</p>
+<p><a href="https://github.com/kojira/relay-discovery">ソースコード（GitHub）</a></p>
+</section>
+</main>
+<script type="module" src="./missed.js?v=ea14c10deb"></script>
+</body>
+</html>
